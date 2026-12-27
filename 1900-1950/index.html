@@ -34,7 +34,7 @@ time i{display:block;background:var(--accent);width:12px;height:12px;border-radi
 #atlas .pin.group{width:31px;height:31px;text-shadow:0 1px 2px #0006}
 #atlas .pin:after{content:"";position:absolute;inset:-6px;border-radius:50%}
 #atlas .pin.active,#atlas .pin:hover{outline:3px solid #ebad27;outline-offset:2px;z-index:2}
-.zoom,.key{position:absolute;z-index:4;display:flex;gap:4px}.zoom{right:10px;top:10px}.key{bottom:7px;left:8px;background:#fffffff2;color:#445567;font-size:12px;border-radius:6px;padding:4px 8px;pointer-events:none}.key .red{color:#b8261f}.key .blue{color:#1f4f9c}
+.zoom,.mapLegend{position:absolute;z-index:4;display:flex;gap:4px}.zoom{right:10px;top:10px}.mapLegend{bottom:7px;left:8px;background:#fffffff2;color:#445567;font-size:12px;border-radius:6px;padding:4px 8px;pointer-events:none}.mapLegend .red{color:#b8261f}.mapLegend .blue{color:#1f4f9c}
 #atlas .zoom button{border-radius:7px;box-shadow:0 1px 5px #16374e22}
 #info{height:430px;overflow:auto;padding:16px 18px;border-left:1px solid var(--rule);font-size:14px}
 #info h3{font-size:20px;margin:7px 0}#info p{margin:7px 0}#info select{width:100%;border-radius:7px;margin:0 0 9px}
@@ -71,12 +71,20 @@ article.selected .content{outline:2px solid var(--gold);outline-offset:2px}
 }
 #atlas .pin.active{background:#7026bc;color:white;outline:3px solid #f5b324;outline-offset:1px;box-shadow:0 0 0 8px #7026bc33;z-index:3}
 #atlas .pin.active:not(.group){width:24px;height:24px}
-#atlas .key .current{color:#7026bc}
+#atlas .mapLegend .current{color:#7026bc}
 #info .where{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
 #info .recenter{color:#6423a5;background:#f6efff;border:1px solid #cbb0ed;border-radius:6px}
 article.mapped .content{cursor:pointer}
 article.mapped details{cursor:auto}
 article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501489}
+
+.playBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#atlas #playMap{background:#6125a0;color:white;border:0;border-radius:7px;min-width:88px;min-height:36px;font-weight:bold}
+#playSpeed{font:inherit;background:var(--bg);color:var(--ink);padding:5px;border:1px solid var(--rule);border-radius:6px;min-height:34px}
+#playScope{color:var(--mute);margin-left:auto}
+#pins .mapTag{position:absolute;pointer-events:none;z-index:6;display:grid;text-align:center;line-height:1.45;color:white;background:#321958f5;padding:6px 12px;border-radius:8px;font:13px/1.5 system-ui;box-shadow:0 3px 10px #19103538;max-width:min(310px,88%);width:max-content}
+.mapTag strong{font-size:15px}.mapTag span{color:#efe3ff}
+@media(max-width:520px){.playBar{gap:6px}#playScope{font-size:12px}#atlas #playMap{min-width:73px}}
 
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
@@ -96,11 +104,12 @@ article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501
 <div id="chart">
 <div id="plane"><canvas id="earth"></canvas><div id="pins"></div></div>
 <div class="zoom"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button><button id="fit">全览</button></div>
-<div class="key"><b class="red">● 中国</b>　<b class="blue">● 世界</b>　<b class="current">● 选中</b>　数字为聚合条数</div>
+<div class="mapLegend"><b class="red">● 中国</b>　<b class="blue">● 世界</b>　<b class="current">● 选中</b>　数字为聚合条数</div>
 </div>
 <aside id="info" aria-live="polite"></aside>
 </div>
-<div id="scrub"><div class="timeHead"><button id="backEvent" aria-label="上一场战役">‹</button><output id="now" for="cursor"></output><span id="positionCount"></span><button id="nextEvent" aria-label="下一场战役">›</button></div>
+<div id="scrub"><div class="playBar"><button id="playMap" type="button">▶ 播放</button><label>速度 <select id="playSpeed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option></select></label><span id="playScope"></span></div>
+<div class="timeHead"><button id="backEvent" aria-label="上一场战役">‹</button><output id="now" for="cursor"></output><span id="positionCount"></span><button id="nextEvent" aria-label="下一场战役">›</button></div>
 <div class="track"><span id="from"></span><input type="range" id="cursor" min="0" step="1" aria-label="按当前筛选的战役时间顺序浏览"><span id="to"></span></div><div id="yearSteps" aria-label="跳到该年首场战役"></div></div>
 <div class="mapFoot">滚轮或双指缩放，拖动平移，点击圆点看详情，点数字选战役。地名为今名或历史通称，标记为代表地点或海域，不表示完整战线。底图来自 <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>，未绘国界。</div>
 </div></section>
@@ -840,19 +849,26 @@ all('[data-view]').forEach(b=>b.onclick=()=>{for(const p of all('[data-view]')){
 onscroll=()=>$('up').hidden=scrollY<480;$('up').onclick=()=>scrollTo(0,0);
 // 战役名是地点与年表的关联键。沿用时间线顺序，避免额外的筛选状态。
 const places={"采尔山战役主战开始": [[44.6, 19.49, "塞尔维亚·采尔山"]], "蒙斯战役": [[50.46, 3.95, "比利时·蒙斯"]], "坦嫩贝格战役": [[53.5, 20.14, "今波兰·斯滕巴克一带"]], "第一次马恩河战役": [[48.96, 2.88, "法国·莫城及马恩河沿岸"]], "桑德方丹战役": [[-28.7, 18.55, "今纳米比亚·桑德方丹"]], "第一次伊普尔战役": [[50.85, 2.89, "比利时·伊普尔"]], "科卢巴拉战役": [[44.38, 20.26, "塞尔维亚·拉扎雷瓦茨附近"]], "坦噶战役": [[-5.07, 39.1, "今坦桑尼亚·坦噶"]], "日英联军攻占青岛": [[36.07, 120.32, "山东·青岛"]], "福克兰群岛海战": [[-53.6, -56.2, "南大西洋·福克兰群岛东南海域"]], "萨勒卡默什战役": [[40.34, 42.57, "今土耳其·萨勒卡默什"]], "多格尔沙洲海战": [[54.4, 5.4, "北海·多格尔沙洲附近"]], "加里波利战役": [[40.24, 26.28, "达达尼尔海峡·加里波利半岛"]], "第二次伊普尔战役中的毒气攻击": [[50.9, 2.88, "比利时·伊普尔以北"]], "戈尔利采—塔尔努夫攻势开始": [[49.65, 21.16, "今波兰·戈尔利采"]], "库特围城战": [[32.51, 45.82, "今伊拉克·库特"]], "凡尔登战役": [[49.2, 5.43, "法国·凡尔登东北要塞区"]], "纳罗奇湖攻势开始": [[54.87, 26.75, "今白俄罗斯·纳罗奇湖"]], "日德兰海战": [[56.8, 5.8, "北海·日德兰半岛以西"]], "布鲁西洛夫攻势": [[50.75, 25.33, "今乌克兰·卢茨克突破地段"]], "索姆河战役": [[50.0, 2.65, "法国·索姆河流域阿尔贝一带"]], "德国恢复无限制潜艇战": [[50.0, -12.0, "北大西洋·不列颠群岛西南航道示意"]], "第三次伊普尔战役（帕斯尚达尔）": [[50.9, 3.02, "比利时·帕斯尚达尔"]], "卡波雷托战役爆发": [[46.25, 13.58, "今斯洛文尼亚·科巴里德"]], "康布雷战役": [[50.13, 3.18, "法国·康布雷附近"]], "德军春季攻势": [[49.85, 3.28, "法国·圣康坦方向"]], "第二次马恩河战役": [[49.04, 3.4, "法国·蒂耶里堡一带"]], "百日攻势": [[49.89, 2.3, "法国·亚眠（攻势起点）"]], "亚眠战役": [[49.85, 2.52, "法国·亚眠以东"]], "米吉多战役": [[32.4, 34.88, "沙龙平原·沿海突破地段"]], "维托里奥·威尼托战役": [[45.99, 12.3, "意大利·维托里奥韦内托"]], "九一八事变": [[41.84, 123.46, "辽宁·沈阳柳条湖"]], "江桥抗战开始": [[46.77, 123.68, "黑龙江·泰来嫩江桥"]], "一·二八淞沪抗战": [[31.27, 121.48, "上海·闸北一带"]], "长城抗战": [[40.01, 119.75, "河北·山海关（战事起点）"], [40.45, 118.3, "河北·喜峰口"]], "七七事变": [[39.85, 116.21, "北京·卢沟桥"]], "淞沪会战": [[31.42, 121.35, "上海·罗店一带"]], "平型关大捷": [[39.36, 113.99, "山西·灵丘平型关附近"]], "忻口会战": [[38.55, 112.73, "山西·忻口"]], "夜袭阳明堡机场": [[39.01, 112.87, "山西·代县阳明堡机场旧址"]], "四行仓库保卫战": [[31.242, 121.466, "上海·四行仓库"]], "南京保卫战": [[32.04, 118.8, "江苏·南京"]], "徐州会战": [[34.26, 117.19, "江苏·徐州"]], "台儿庄战役": [[34.56, 117.73, "山东·枣庄台儿庄"]], "武汉会战": [[30.58, 114.3, "湖北·武汉"]], "德国闪击波兰": [[54.41, 18.67, "今波兰·维斯特普拉特半岛"]], "大西洋海战": [[51.0, -32.0, "北大西洋中部·跨洋护航航线示意"]], "第一次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "拉普拉塔河口海战": [[-34.6, -49.9, "南大西洋·拉普拉塔河口外海"]], "昆仑关战役": [[23.1, 108.8, "广西·南宁昆仑关"]], "德国入侵丹麦和挪威": [[59.67, 10.61, "挪威·奥斯陆峡湾"], [55.68, 12.57, "丹麦·哥本哈根"]], "枣宜会战": [[31.13, 112.62, "湖北·宜城一带"]], "德军发动西线攻势": [[49.7, 4.94, "法国·色当突破口"]], "敦刻尔克撤退": [[51.04, 2.38, "法国·敦刻尔克"]], "不列颠之战": [[51.13, 1.31, "英格兰·多佛海峡上空"]], "百团大战": [[37.86, 113.58, "山西·阳泉附近的正太铁路"], [36.77, 113.38, "山西·武乡关家垴（反击阶段）"]], "托布鲁克围城战": [[32.08, 23.96, "利比亚·托布鲁克"]], "克里特岛战役": [[35.52, 23.83, "克里特岛·马莱迈机场"]], "“俾斯麦”号被击沉": [[48.17, -16.2, "北大西洋·法国布雷斯特以西"]], "苏德战争爆发": [[52.08, 23.66, "今白俄罗斯·布列斯特要塞"]], "基辅战役": [[50.45, 30.52, "今乌克兰·基辅"]], "第二次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "列宁格勒保卫战": [[59.94, 30.31, "今俄罗斯·圣彼得堡"]], "莫斯科保卫战": [[55.75, 37.62, "俄罗斯·莫斯科"]], "日军偷袭珍珠港": [[21.36, -157.97, "夏威夷·珍珠港"]], "香港保卫战": [[22.28, 114.17, "香港岛北岸"]], "第三次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "新加坡战役": [[1.38, 103.7, "新加坡岛西北部"]], "中国远征军第一次入缅": [[18.94, 96.43, "缅甸·同古"]], "仁安羌战役": [[20.46, 94.87, "缅甸·仁安羌"]], "珊瑚海海战": [[-15.2, 155.5, "珊瑚海·新几内亚东南海域"]], "中途岛海战": [[30.5, -178.5, "太平洋·中途岛西北海域"]], "第一次阿拉曼战役": [[30.84, 28.96, "埃及·阿拉曼"]], "斯大林格勒战役": [[48.71, 44.51, "今俄罗斯·伏尔加格勒"]], "瓜达尔卡纳尔岛战役": [[-9.43, 160.05, "所罗门群岛·瓜达尔卡纳尔岛"]], "米尔恩湾战役": [[-10.4, 150.55, "新几内亚东部·米尔恩湾"]], "第二次阿拉曼战役": [[30.84, 28.96, "埃及·阿拉曼"]], "“火炬”行动": [[36.77, 3.06, "阿尔及利亚·阿尔及尔登陆区"], [33.6, -7.63, "摩洛哥·卡萨布兰卡登陆区"], [35.7, -0.64, "阿尔及利亚·奥兰登陆区"]], "“天王星”行动合围阶段": [[48.69, 43.53, "俄罗斯·顿河畔卡拉奇"]], "凯塞林隘口战役": [[35.26, 8.74, "突尼斯·凯塞林隘口"]], "库尔斯克会战": [[51.74, 36.19, "俄罗斯·库尔斯克突出部"]], "盟军登陆西西里岛": [[37.07, 14.24, "意大利·西西里岛杰拉登陆区"]], "常德会战": [[29.03, 111.7, "湖南·常德"]], "塔拉瓦战役": [[1.35, 172.93, "塔拉瓦环礁·贝蒂奥岛"]], "卡西诺战役": [[41.49, 13.81, "意大利·卡西诺"]], "英帕尔战役": [[24.82, 93.94, "印度·英帕尔"]], "豫湘桂战役": [[34.75, 113.62, "河南·郑州方向（豫中阶段）"], [28.23, 112.94, "湖南·长沙方向（长衡阶段）"], [25.27, 110.29, "广西·桂林方向（桂柳阶段）"]], "科希马战役": [[25.67, 94.11, "印度·科希马"]], "腾冲战役": [[25.02, 98.49, "云南·腾冲"]], "密支那战役": [[25.39, 97.39, "缅甸·密支那"]], "诺曼底登陆": [[49.37, -0.88, "法国·诺曼底奥马哈海滩"], [49.29, -0.25, "法国·诺曼底宝剑海滩"]], "塞班岛战役": [[15.19, 145.75, "马里亚纳群岛·塞班岛"]], "菲律宾海海战": [[15.0, 137.0, "菲律宾海·马里亚纳群岛以西"]], "衡阳保卫战": [[26.89, 112.57, "湖南·衡阳"]], "“巴格拉季昂”行动": [[53.9, 27.57, "今白俄罗斯·明斯克方向"]], "“市场花园”行动": [[51.98, 5.91, "荷兰·阿纳姆大桥"]], "莱特湾海战": [[10.83, 125.42, "菲律宾·莱特湾"]], "阿登战役": [[50.0, 5.72, "比利时·巴斯托涅"]], "布达佩斯围城战": [[47.5, 19.04, "匈牙利·布达佩斯"]], "硫磺岛战役": [[24.78, 141.32, "小笠原群岛·硫磺岛"]], "冲绳战役": [[26.36, 127.75, "琉球群岛·冲绳本岛"]], "湘西会战": [[27.06, 110.57, "湖南·雪峰山东麓洞口一带"]], "柏林战役": [[52.52, 13.4, "德国·柏林"]], "美国向广岛、长崎投下原子弹": [[34.395, 132.454, "日本·广岛"], [32.774, 129.864, "日本·长崎"]], "苏军进入中国东北对日作战": [[44.4, 131.15, "黑龙江·绥芬河方向"], [49.59, 117.45, "内蒙古·满洲里方向"]]};
-const mapped=rows.filter(r=>r.dataset.front!=='—').map(r=>{
- const name=r.querySelector('h3').textContent, locs=places[name],jump=document.createElement('button');
+const overview=typeof atlasRecords!=='undefined';
+let mapped=[];
+function attachCards(rows){
+ mapped=rows.filter(r=>r.dataset.front!=='—').map((r,index)=>{
+ const record=overview?atlasRecords[index]:null;
+ if(record){r.dataset.front=record.k;r.dataset.war=record.p}
+ const name=r.querySelector('h3').textContent, locs=places[record?record.key:name],jump=document.createElement('button');
  r.dataset.topic+=' '+locs.map(l=>l[2]).join(' ');
  jump.className='locate';jump.textContent='⌖ 定位地图 · '+locs[0][2]+(locs.length>1?' 等'+locs.length+'处':'');
- r.querySelector('.content').append(jump);
- const item={r,name,locs,date:r.querySelector('.tags span').textContent,cn:r.classList.contains('cn')};
- r.classList.add('mapped');
+ (record?r:r.querySelector('.content')).append(jump);
+ const item={r,name,record,locs,date:record?record.t:r.querySelector('.tags span').textContent,cn:r.classList.contains('cn')};
+ if(!record)r.classList.add('mapped');
  r.addEventListener('click',e=>{
   if(!e.target.closest('button,a,details,input,select')&&!window.getSelection()?.toString())jump.click()
  });
  jump.onclick=()=>{const index=chosen===item?where:0;if($('mapBody').hidden)openMap(true);selectPoint(item,index,true);$('atlas').scrollIntoView({block:'start'})};
  return item
 });
+}
+if(!overview)attachCards(rows);
 const canvas=$('earth'),ctx=canvas.getContext('2d'),plane=$('plane'),pins=$('pins'),panel=$('info');
 let width=0,height=0,midX=0,midY=0,scale=1,ratio=1,visible=[],points=[],chosen=null,where=0,paths=null;
 const wrap=x=>x-360*Math.round(x/360),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -947,7 +963,16 @@ function draw(){
   b.setAttribute('aria-label',b.title);b.onclick=()=>{const p=list.find(p=>p.item===chosen&&p.i===where)||list[0];selectPoint(p.item,p.i,true,list)};
   pins.append(b);
   const place=list[0].label.split('·').pop().replace(/（.*$/,'');
-  const name=active?place:group?sharedName(list):place;
+  if(active){
+   const tag=el('div','','mapTag');
+   tag.append(el('strong',chosen.name),el('span',chosen.date+' · '+chosen.locs[where][2]));
+   pins.append(tag);
+   const w=tag.offsetWidth,h=tag.offsetHeight;
+   tag.style.left=clamp(c.x-w/2,4,width-w-4)+'px';
+   tag.style.top=(c.y>h+30?c.y-h-25:c.y+25)+'px';
+   continue
+  }
+  const name=group?sharedName(list):place;
   if(name&&name.length<17)label(name,c.x,c.y-21,'#203b4e','bold 12px "Microsoft YaHei",sans-serif')||label(name,c.x,c.y+34,'#203b4e','bold 12px "Microsoft YaHei",sans-serif')
  }
  // 小岛在中比例尺底图上可能消失，补上航海定位参照。
@@ -1004,12 +1029,40 @@ function selectPoint(item,i=0,focus=false,list=[]){
  }
  const nav=el('div','','mapActions'),prev=action('上一场',()=>selectPoint(visible[pos-1],0,true)),next=action('下一场',()=>selectPoint(visible[pos+1],0,true));
  prev.disabled=pos===0;next.disabled=pos===visible.length-1;
- nav.append(prev,next,action('定位时间线',()=>{item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
- panel.append(nav,el('p',item.r.querySelector('p').textContent),el('p','评价　'+item.r.querySelector('details p').textContent,'eval'));
- panel.scrollTop=0
+ nav.append(prev,next,action('定位时间线',()=>{pauseMap();if(!overview)item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
+ if(overview)panel.append(nav,el('p',item.record.v),el('p',item.record.m),el('p',item.record.e,'eval'));
+ else panel.append(nav,el('p',item.r.querySelector('p').textContent),el('p','评价　'+item.r.querySelector('details p').textContent,'eval'));
+ panel.scrollTop=0;scheduleMap()
 }
+let playTimer=null,playing=false;
+function playStatus(){
+ $('playMap').textContent=playing?'Ⅱ 暂停':chosen&&chosen===visible.at(-1)?'↻ 重播':chosen?'▶ 继续':'▶ 播放';
+ $('playMap').setAttribute('aria-pressed',String(playing));
+ $('playScope').textContent=(front||'当前筛选')+' · '+(4/+$('playSpeed').value).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 秒/场'
+}
+function pauseMap(){
+ playing=false;clearTimeout(playTimer);playStatus()
+}
+function scheduleMap(){
+ clearTimeout(playTimer);
+ if(playing&&chosen===visible.at(-1))playing=false;
+ playStatus();
+ if(playing)playTimer=setTimeout(()=>{
+  const next=visible[visible.indexOf(chosen)+1];
+  if(playing&&next)selectPoint(next,0,true);else pauseMap()
+ },4000/+$('playSpeed').value)
+}
+$('playMap').onclick=()=>{
+ if(playing)return pauseMap();
+ playing=true;
+ if(!chosen||chosen===visible.at(-1))selectPoint(visible[0],0,true);
+ else scheduleMap()
+};
+$('playSpeed').onchange=scheduleMap;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseMap()});
 function syncMap(){
- chosen?.r.classList.remove('selected');chosen=null;
+ pauseMap();
+ chosen?.r.classList.remove('selected');chosen=null;playStatus();
  visible=mapped.filter(it=>!it.r.hidden);
  points=visible.flatMap(item=>item.locs.map(([lat,lon,label],i)=>({item,i,lat,lon,label})));
  $('atlas').hidden=!visible.length;
@@ -1019,14 +1072,14 @@ function syncMap(){
  if($('mapBody').hidden)return;
  $('scrub').hidden=visible.length===1;
  $('cursor').max=visible.length-1;$('cursor').value=0;
- $('from').textContent=visible[0].date.slice(0,4);$('to').textContent=visible.at(-1).date.slice(0,4);
- $('now').textContent='选年份或拖动滑杆浏览战役';$('cursor').removeAttribute('aria-valuetext');
+ $('from').textContent=stepLabel(visible[0]);$('to').textContent=stepLabel(visible.at(-1));
+ $('now').textContent=overview?'选时段或拖动滑杆浏览战役':'选年份或拖动滑杆浏览战役';$('cursor').removeAttribute('aria-valuetext');
  const years=new Map();
- visible.forEach((it,i)=>{const y=it.date.slice(0,4);if(!years.has(y))years.set(y,i)});
+ visible.forEach((it,i)=>{const y=stepLabel(it);if(!years.has(y))years.set(y,i)});
  $('yearSteps').replaceChildren();
  if(years.size>1)for(const [y,i] of years){
   const b=action(y,()=>selectPoint(visible[i],0,true));
-  b.title='跳至'+y+'年 · '+visible[i].name;$('yearSteps').append(b)
+  b.title='跳至'+y+(overview?'':'年')+' · '+visible[i].name;$('yearSteps').append(b)
  }
  updateSteps(-1);
  fitTo(points);
@@ -1040,6 +1093,7 @@ function syncMap(){
  panel.append(list);panel.scrollTop=0
 }
 function openMap(on){
+ pauseMap();
  $('mapBody').hidden=!on;$('fold').textContent=on?'收起地图':'展开地图';
  $('fold').setAttribute('aria-expanded',String(on));if(on)syncMap()
 }
@@ -1053,12 +1107,17 @@ function zoom(f,x=width/2,y=height/2){
 $('plus').onclick=()=>zoom(1.65);$('minus').onclick=()=>zoom(1/1.65);$('fit').onclick=()=>fitTo(points);
 $('cursor').oninput=()=>selectPoint(visible[+$('cursor').value],0,true);
 $('cursor').onclick=$('cursor').oninput;
+function stepLabel(it){
+ if(!overview)return it.date.slice(0,4);
+ const y=it.record.y0;
+ return y<0?'前'+Math.ceil(-y/100)+'世纪':y<1800?Math.ceil(y/100)+'世纪':y<1900?'19世纪':Math.floor(y/10)*10+'年代'
+}
 function updateSteps(i){
  $('positionCount').textContent=i<0?visible.length+' 场':(i+1)+' / '+visible.length;
  $('backEvent').disabled=i<=0;$('nextEvent').disabled=i===visible.length-1;
  const strip=$('yearSteps');
  for(const b of strip.children){
-  const active=b.textContent===visible[i]?.date.slice(0,4);
+  const active=b.textContent===(i<0?'':stepLabel(visible[i]));
   b.setAttribute('aria-pressed',String(active));
   if(active){
    const r=b.getBoundingClientRect(),box=strip.getBoundingClientRect();
@@ -1075,6 +1134,7 @@ function gesture(){
  return b?[(a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))]:[a.x,a.y,1]
 }
 plane.onpointerdown=e=>{
+ if(playing)pauseMap();
  if(e.button!==0||contacts.size>=2)return;
  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(contacts.size===2||!e.target.closest('button'))
@@ -1099,6 +1159,7 @@ plane.onpointerup=plane.onpointercancel=plane.onlostpointercapture=e=>{
 };
 plane.addEventListener('wheel',e=>{
  if(!e.deltaY)return;
+ if(playing)pauseMap();
  e.preventDefault();
  const r=plane.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
  zoom(Math.exp(clamp(-dy*(e.ctrlKey ? .009 : .0025),-.5,.5)),e.clientX-r.left,e.clientY-r.top)
