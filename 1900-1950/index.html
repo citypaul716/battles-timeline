@@ -186,6 +186,15 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
  #atlas #battleLookup button{padding:2px 5px}
 }
 
+#lookupOptions{position:fixed;z-index:100;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px #14102a33;padding:4px;box-sizing:border-box}
+#lookupOptions[hidden]{display:none}
+#atlas #lookupOptions button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:42px;background:transparent;color:var(--ink);border:0;border-radius:6px;padding:6px 9px;font-size:14px}
+#lookupOptions small{color:var(--w);font-size:12px;flex:none}
+#lookupOptions strong{flex:1;overflow-wrap:anywhere;font-weight:550}
+#lookupOptions span{font-size:12px;color:var(--mute);flex:none}
+#atlas #lookupOptions button:hover,#atlas #lookupOptions [aria-selected=true]{background:color-mix(in srgb,#8449ce 15%,var(--bg))}
+#lookupOptions mark{background:#ffdf85;color:#402a04;border-radius:2px}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -204,9 +213,10 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 </div>
 <form id="battleLookup" role="search" autocomplete="off">
 <select id="lookupType" aria-label="搜索字段"><option value="all">全部字段</option><option value="name">战役名称</option><option value="place">地点</option><option value="party">参战国家与势力</option><option value="person">人物</option></select>
-<input type="search" id="lookupText" aria-label="搜索战役、地点、国家或人物" placeholder="战役、地点、国家、人物" maxlength="90" enterkeyhint="search">
+<input type="search" id="lookupText" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lookupOptions" aria-label="搜索战役、地点、国家或人物" placeholder="战役、地点、国家、人物" maxlength="90" enterkeyhint="search">
 <button type="submit">搜索</button><button id="clearLookup" type="button" aria-label="清空搜索">清空</button>
 <output id="lookupCount" aria-live="polite"></output></form>
+<div id="lookupOptions" role="listbox" aria-label="搜索建议" hidden></div>
 <div id="quickDates"><select id="periodFamily" aria-label="快捷时段分组"></select><div id="periodButtons" role="group" aria-label="常用时间段"></div></div>
 <form id="mapYears" autocomplete="off">
 <span id="yearHint">按战役起始年</span>
@@ -952,7 +962,8 @@ function filter(){
 
  for(const r of rows){
  const d=r.dataset;
- r.hidden=!!(!inYears(+d.year)||!matchesRow(r)||(front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
+ r.inScope=!(!inYears(+d.year)||(front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
+ r.hidden=!r.inScope||!matchesRow(r);
  if(!r.hidden){count++;cn+=Number(d.side==='中国');k+=Number(d.key)}
  }
  $('cc').textContent=cn;$('wc').textContent=count-cn;$('kc').textContent=k;
@@ -1394,20 +1405,117 @@ function fieldsFor(row){
   person:normalize(leaders+' '+(overview?row.m:''))
  };
  text.all=Object.values(text).join(' ');
+ text.battleName=name;
+ text.battleDate=overview?row.t:row.querySelector('.tags span').textContent;
+ const split=s=>s.split(/[、，,;；\s]+/).filter(Boolean);
+ const siteNames=[...locs.map(l=>l[2]),...split(sites)].flatMap(s=>s.split('·'));
+ const factions=split([countries,side,extra,partyTags[name],overview&&row.s==='cn'?'中国':''].join(' '))
+  .filter(s=>s!=='vs'&&!/^(英法|美英|德意|美法|英普|俄奥|英法俄|英法澳新)$/.test(s));
+ text.options={
+  name:[name,...split(alias)],
+  place:[...siteNames,geo,titlePlace].filter(Boolean),
+  party:factions,
+  person:split(leaders+' '+(overview?row.m:''))
+ };
  searchIndex.set(row,text);return text
 }
+const choices=$('lookupOptions'),captions={name:'战役',place:'地点',party:'参战方',person:'人物'};
+let activeChoice=-1,selectedHint=null;
+function closeChoices(){
+ choices.hidden=true;choices.replaceChildren();activeChoice=-1;lookup.setAttribute('aria-expanded','false');
+ lookup.removeAttribute('aria-activedescendant')
+}
+function placeChoices(){
+ if(choices.hidden)return;
+ const r=lookup.getBoundingClientRect(),vw=window.visualViewport?.width||innerWidth;
+ const bottom=(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||innerHeight);
+ const w=Math.min(vw-16,Math.max(345,r.width+80));
+ choices.style.width=w+'px';choices.style.left=clamp(r.left,8,vw-w-8)+'px';
+ choices.style.top=(r.bottom+4)+'px';choices.style.maxHeight=clamp(bottom-r.bottom-14,70,345)+'px'
+}
+function openChoices(){
+ closeChoices();
+ if(!expandedMap()||composing||!lookup.value.trim())return;
+ const parts=lookup.value.trim().split(/\s+/),raw=parts.pop(),word=normalize(raw);
+ if(!word)return;
+ const prefix=parts.map(normalize),scope=field.value;
+ const pool=overview?scopeAdapter.candidates():mapped.map(it=>it.r).filter(r=>r.inScope);
+ const eligible=pool.map(fieldsFor).filter(f=>prefix.every(t=>f[scope].includes(t)));
+ const groups=[];
+ for(const kind of scope==='all'?Object.keys(captions):[scope]){
+  const found=new Map();
+  for(const f of eligible){
+   if(!f[kind].includes(word))continue;
+   for(const label of f.options[kind]){
+    const key=normalize(label);
+    if(!key.includes(word))continue;
+    const duplicate=kind==='name'&&label===f.battleName&&eligible.some(x=>x.battleName===label&&x.battleDate!==f.battleDate);
+    const date=duplicate?f.battleDate:'',id=key+'|'+date;
+    if(found.has(id))continue;
+    const count=eligible.filter(item=>item[kind].includes(key)&&(!date||item.battleDate===date)).length;
+    found.set(id,{kind,label,key,count,date,rank:key===word?0:key.startsWith(word)?1:2})
+   }
+  }
+  groups.push([...found.values()].sort((a,b)=>a.rank-b.rank||b.count-a.count||a.key.length-b.key.length))
+ }
+ const list=[];
+ for(let i=0;list.length<24&&groups.some(g=>g[i]);i++){
+  for(const g of groups)if(g[i])list.push(g[i])
+ }
+ if(!list.length)return;
+ choices.scrollTop=0;
+ list.forEach(({kind,label,key,count,date},i)=>{
+  const b=action('',()=>{
+   closeChoices();lookup.value=[...parts,label].join(' ');
+   selectedHint={kind,date,value:lookup.value};lookup.blur();runLookup()
+  });
+  b.type='button';b.id='battleHint'+i;b.tabIndex=-1;b.dataset.kind=kind;
+  b.setAttribute('role','option');b.setAttribute('aria-selected','false');
+  const title=el('strong',''),pos=label.toLowerCase().indexOf(raw.toLowerCase());
+  if(pos<0)title.textContent=label;
+  else title.append(label.slice(0,pos),el('mark',label.slice(pos,pos+raw.length)),label.slice(pos+raw.length));
+  if(date)title.append(el('small','　'+date.split('—')[0]));
+  b.append(el('small',captions[kind]),title,el('span',count+' 场'));
+  b.onmousedown=e=>e.preventDefault();choices.append(b)
+ });
+ choices.hidden=false;lookup.setAttribute('aria-expanded','true');placeChoices()
+}
+lookup.addEventListener('keydown',e=>{
+ if(e.isComposing||composing)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(choices.hidden)openChoices();
+  if(choices.hidden)return;
+  e.preventDefault();
+  const items=choices.children,n=items.length;
+  if(activeChoice>=0)items[activeChoice].setAttribute('aria-selected','false');
+  activeChoice=e.key==='ArrowDown'?(activeChoice+1)%n:activeChoice<=0?n-1:activeChoice-1;
+  const option=items[activeChoice];option.setAttribute('aria-selected','true');
+  lookup.setAttribute('aria-activedescendant',option.id);option.scrollIntoView({block:'nearest'})
+ }else if(!choices.hidden&&e.key==='Enter'&&activeChoice>=0){
+  e.preventDefault();choices.children[activeChoice].click()
+ }else if(!choices.hidden&&e.key==='Escape'){
+  e.preventDefault();e.stopPropagation();closeChoices()
+ }else if(e.key==='Tab')closeChoices()
+});
+lookup.addEventListener('focus',openChoices);
+lookup.addEventListener('click',openChoices);
+document.addEventListener('pointerdown',e=>{if(e.target!==lookup&&!choices.contains(e.target))closeChoices()},true);
+window.addEventListener('resize',placeChoices);
+window.visualViewport?.addEventListener('resize',placeChoices);
 function matchesRow(row){
  if(!terms.length)return true;
  if(!overview&&row.dataset.front==='—')return false;
- const hay=fieldsFor(row)[field.value];
- return terms.every(t=>hay.includes(t))
+ const fields=fieldsFor(row);
+ if(selectedHint?.date&&fields.battleDate!==selectedHint.date)return false;
+ return terms.every((t,i)=>fields[selectedHint&&i===terms.length-1?selectedHint.kind:field.value].includes(t))
 }
 if(overview)scopeAdapter.setLookup(matchesRow);
 function readLookup(){
  clearTimeout(lookupTimer);lookupTimer=null;
+ if(selectedHint?.value!==lookup.value)selectedHint=null;
  terms=normalize(lookup.value).trim().split(/\s+/).filter(Boolean);
  $('queryBadge').hidden=!terms.length;
- $('queryBadge').textContent=lookup.value.trim()+' ×';
+ $('queryBadge').textContent=(selectedHint?captions[selectedHint.kind]+' · ':'')+lookup.value.trim()+' ×';
  $('queryBadge').title='清空地图搜索';
 }
 function runLookup(){
@@ -1416,19 +1524,19 @@ function runLookup(){
  if(expandedMap()){refreshPicks();startResults()}
 }
 function queueLookup(){
- clearTimeout(lookupTimer);pauseMap();
+ clearTimeout(lookupTimer);pauseMap();selectedHint=null;openChoices();
  if(!composing)lookupTimer=setTimeout(runLookup,350)
 }
-lookup.oncompositionstart=()=>{composing=true;clearTimeout(lookupTimer);pauseMap()};
+lookup.oncompositionstart=()=>{composing=true;closeChoices();clearTimeout(lookupTimer);pauseMap()};
 lookup.oncompositionend=()=>{composing=false;queueLookup()};
 lookup.oninput=queueLookup;
-field.onchange=()=>{if(lookup.value||terms.length)runLookup()};
+field.onchange=()=>{selectedHint=null;closeChoices();if(lookup.value||terms.length)runLookup()};
 $('battleLookup').onsubmit=e=>{
  e.preventDefault();if(composing)return;
- lookup.blur();runLookup()
+ closeChoices();lookup.blur();runLookup()
 };
-$('clearLookup').onclick=$('queryBadge').onclick=()=>{lookup.value='';runLookup()};
-$('reset').addEventListener('click',()=>{lookup.value='';field.value='all';readLookup()},true);
+$('clearLookup').onclick=$('queryBadge').onclick=()=>{closeChoices();lookup.value='';runLookup()};
+$('reset').addEventListener('click',()=>{closeChoices();lookup.value='';field.value='all';readLookup()},true);
 const rangePick=$('screenRange'),groupPick=$('screenGroup');
 let firstYear=null,lastYear=null;
 const hasYears=()=>firstYear!==null||lastYear!==null;
@@ -1635,6 +1743,7 @@ rangePick.onchange=()=>changeScreen('range');
 groupPick.onchange=()=>changeScreen('group');
 $('screenReset').onclick=()=>changeScreen('reset');
 function setExpanded(on){
+ closeChoices();
  if(on){refreshPicks();writeYears(firstYear,lastYear)}else if(lookupTimer){clearTimeout(lookupTimer);lookup.value=terms.join(' ')}
  atlasBox.classList.toggle('expandedMap',on);
  document.documentElement.classList.toggle('mapLocked',on);
