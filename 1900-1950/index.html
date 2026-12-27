@@ -125,6 +125,22 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
  #atlas #screenReset{padding:2px 6px}
 }
 
+#mapYears,#yearMessage:empty,#atlas.expandedMap #yearBadge,#atlas.noMatches #mapBody,#atlas.noMatches #mapDetails,#atlas.noMatches #fold{display:none}
+#atlas.expandedMap #mapYears{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 8px;background:var(--band);font-size:13px;flex:none}
+#mapYears input{box-sizing:border-box;min-width:0;width:96px;height:34px;flex:0 1 96px;text-align:center;border:1px solid var(--rule);border-radius:6px;color:var(--ink);background:var(--bg);font-size:16px}
+#atlas #mapYears button{min-height:34px;white-space:nowrap}
+#atlas #applyYears{background:#6125a0;color:white;border:0}
+#yearMessage{padding:9px;text-align:center;color:var(--ink);background:var(--band);font-size:14px}
+#atlas.noMatches #yearMessage{margin:auto;padding:22px}
+#atlas #yearBadge{color:var(--w)}
+@media(max-width:650px){
+ #atlas.expandedMap #mapYears{flex-wrap:wrap;gap:4px;padding:2px 6px 6px}
+ #yearHint{width:100%;text-align:center;font-size:12px;color:var(--mute)}
+ #mapYears input{flex:1}
+ #atlas #mapYears button{padding:2px 6px}
+}
+@media(max-height:500px){#yearHint{display:none}#atlas.expandedMap #mapYears{padding-block:2px}}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -137,10 +153,18 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 <div id="zones" aria-label="选择战区"></div><div class="tools"><button id="reset">重置筛选</button><select id="year" aria-label="指定年份"><option value="">选年份</option><option>1900</option><option>1901</option><option>1904</option><option>1905</option><option>1907</option><option>1911</option><option>1912</option><option>1914</option><option>1915</option><option>1916</option><option>1917</option><option>1918</option><option>1919</option><option>1920</option><option>1921</option><option>1922</option><option>1924</option><option>1925</option><option>1926</option><option>1927</option><option>1928</option><option>1929</option><option>1931</option><option>1932</option><option>1933</option><option>1934</option><option>1935</option><option>1936</option><option>1937</option><option>1938</option><option>1939</option><option>1940</option><option>1941</option><option>1942</option><option>1943</option><option>1944</option><option>1945</option><option>1946</option><option>1947</option><option>1948</option><option>1949</option><option>1950</option></select><select id="side" aria-label="范围"><option value="">中外对照</option><option>中国</option><option>世界</option></select><select id="kind" aria-label="类别"><option value="">全部类别</option><option>军事</option><option>政治</option><option>经济</option><option>社会文化</option><option>外交</option></select><label><input type="checkbox" id="key"> 仅看重点</label><input type="search" id="find" aria-label="搜索事件或评价" placeholder="搜索战役、地点、评价…"></div>
 <div class="flex"><div id="result" aria-live="polite">全部 227 条 · 按起始时间排列</div><button id="toggle">展开全部评价</button></div>
 <section id="atlas" hidden aria-label="两次世界大战战区地图">
-<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button><button id="mapDetails" aria-expanded="false">详情</button><button id="fullMap" aria-pressed="false">⛶ 全屏</button></div></div>
+<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><button id="yearBadge" hidden></button><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button><button id="mapDetails" aria-expanded="false">详情</button><button id="fullMap" aria-pressed="false">⛶ 全屏</button></div></div>
 <div id="screenFilters" role="group" aria-label="全屏播放筛选">
 <select id="screenRange" aria-label="战争范围"></select><select id="screenGroup" aria-label="战区"></select><button id="screenReset" type="button">重置</button>
 </div>
+<form id="mapYears" autocomplete="off">
+<span id="yearHint">按战役起始年</span>
+<input id="mapStart" aria-label="起始年份" placeholder="起始年" maxlength="9" aria-describedby="yearHint">
+<span>至</span>
+<input id="mapEnd" aria-label="结束年份" placeholder="结束年" maxlength="9" aria-describedby="yearHint">
+<button type="submit" id="applyYears">应用</button><button type="button" id="clearYears">清除年份</button>
+</form>
+<div id="yearMessage" role="status"></div>
 <div id="mapBody">
 <div class="mapGrid">
 <div id="chart">
@@ -869,7 +893,7 @@ function filter(){
 
  for(const r of rows){
  const d=r.dataset;
- r.hidden=!!((front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
+ r.hidden=!!(!inYears(+d.year)||(front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
  if(!r.hidden){count++;cn+=Number(d.side==='中国');k+=Number(d.key)}
  }
  $('cc').textContent=cn;$('wc').textContent=count-cn;$('kc').textContent=k;
@@ -1140,9 +1164,12 @@ function syncMap(){
  chosen?.r.classList.remove('selected');chosen=null;playStatus();
  visible=mapped.filter(it=>!it.r.hidden);
  points=visible.flatMap(item=>item.locs.map(([lat,lon,label],i)=>({item,i,lat,lon,label})));
- $('atlas').hidden=!visible.length;
- if(!visible.length){pins.replaceChildren();panel.replaceChildren();return}
+ const empty=!visible.length;
+ $('atlas').hidden=empty&&!expandedMap()&&!hasYears();
+ $('atlas').classList.toggle('noMatches',empty);
+ $('yearMessage').textContent=empty?'没有符合条件的战役，请调整年份或筛选条件。':'';
  $('mapCount').textContent=visible.length+' 条战事 · '+points.length+' 个标记';
+ if(!visible.length){pins.replaceChildren();panel.replaceChildren();return}
  for(const b of all('[data-mapwar]'))b.setAttribute('aria-pressed',String(era===b.dataset.mapwar));
  if($('mapBody').hidden)return;
  $('scrub').hidden=visible.length===1;
@@ -1249,6 +1276,47 @@ function setDetails(on){
 }
 $('mapDetails').onclick=()=>setDetails(!atlasBox.classList.contains('showDetails'));
 const rangePick=$('screenRange'),groupPick=$('screenGroup');
+let firstYear=null,lastYear=null;
+const hasYears=()=>firstYear!==null||lastYear!==null;
+const inYears=y=>(firstYear===null||y>=firstYear)&&(lastYear===null||y<=lastYear);
+const yearName=y=>y===null?'不限':y<0?'前'+(-y):String(y);
+const startBox=$('mapStart'),endBox=$('mapEnd');
+if(overview)$('yearHint').textContent='按起始年 · 公元前用前或负号，如前221';
+else for(const input of [startBox,endBox])input.inputMode='numeric';
+function writeYears(lo,hi){
+ firstYear=lo;lastYear=hi;
+ startBox.value=lo===null?'':yearName(lo);endBox.value=hi===null?'':yearName(hi);
+ $('yearBadge').hidden=!hasYears();
+ $('yearBadge').textContent=yearName(lo)+' 至 '+yearName(hi)+' ×';
+ $('yearBadge').title='清除年份范围'
+}
+function parseYear(input){
+ const value=input.value.normalize('NFKC').replace(/\s/g,'').replace(/年$/,'').replace(/^公元/,'').replace(/^[前−]/,'-');
+ if(!value)return null;
+ if(!/^-?\d{1,4}$/.test(value)||+value===0||(!overview&&(+value<1900||+value>1950)))throw new Error(overview?'请填写有效年份，如前221或1945，没有公元0年。':'专题年份请填写1900至1950之间的整数。');
+ return +value
+}
+function applyYears(lo,hi){
+ writeYears(lo,hi);setDetails(false);pauseMap();
+ if(overview)scopeAdapter.render();
+ else{$('year').value='';filter()}
+ if(expandedMap()){refreshPicks();startResults()}
+}
+$('mapYears').onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const lo=parseYear(startBox),hi=parseYear(endBox);
+  if(lo!==null&&hi!==null&&lo>hi)throw new Error('起始年不能晚于结束年。');
+  document.activeElement?.blur();applyYears(lo,hi)
+ }catch(err){$('yearMessage').textContent=err.message}
+};
+$('yearBadge').onclick=$('clearYears').onclick=()=>applyYears(null,null);
+for(const box of [startBox,endBox])box.oninput=()=>pauseMap();
+$('reset').addEventListener('click',()=>writeYears(null,null),true);
+if(overview)scopeAdapter.setYearTest(inYears);
+function startResults(){
+ if(visible.length>1){playing=true;selectPoint(visible[0],0,true)}
+}
 function fillPicker(node,options,value){
  node.replaceChildren(...options.map(([id,text,n])=>{
   const opt=new Option(text+(n==null?'':' · '+n),id);
@@ -1258,7 +1326,8 @@ function fillPicker(node,options,value){
 }
 function refreshPicks(){
  if(overview){
-  const {side,types,pool}=scopeAdapter.read();
+  const {side,types,pool:allRecords}=scopeAdapter.read();
+  const pool=allRecords.filter(d=>inYears(d.y0));
   rangePick.setAttribute('aria-label','中外范围');
   groupPick.setAttribute('aria-label','战役类型');
   fillPicker(rangePick,[['all','中外全部'],['cn','中国'],['w','世界']].map(([k,t])=>
@@ -1266,18 +1335,18 @@ function refreshPicks(){
   const records=pool.filter(d=>side==='all'||side===d.s);
   const options=[['','全部类型',records.length]];
   if(types.length>1)options.push(['custom','已选 '+types.length+' 类']);
-  for(const k of new Set(records.map(d=>d.k)))options.push([k,k,records.filter(d=>d.k===k).length]);
+  for(const k of new Set(allRecords.filter(d=>side==='all'||side===d.s).map(d=>d.k)))options.push([k,k,records.filter(d=>d.k===k).length]);
   fillPicker(groupPick,options,types.length>1?'custom':types[0]||'');
   return
  }
- const war=front?visible[0]?.r.dataset.war:era==='1'?'一战':era==='4'&&includeEarly?'二战':'';
+ const war=front?zones.find(b=>b.dataset.zone===front)?.parentElement.dataset.group:era==='1'?'一战':era==='4'&&includeEarly?'二战':'';
  const options=[['','两次大战'],['一战','一战'],['二战','二战含早期抗战']];
  if(!front&&era&&era!=='1'&&!includeEarly)options.push(['custom','当前时段']);
  fillPicker(rangePick,options,war||((!front&&era)?'custom':''));
  const list=[['','全部战区']];
  for(const b of zones){
   const w=b.parentElement.dataset.group,k=b.dataset.zone;
-  if(!war||war===w)list.push([k,(war?'':w+' · ')+k,rows.filter(r=>r.dataset.front===k).length])
+  if(!war||war===w)list.push([k,(war?'':w+' · ')+k,rows.filter(r=>r.dataset.front===k&&inYears(+r.dataset.year)).length])
  }
  fillPicker(groupPick,list,front)
 }
@@ -1296,14 +1365,13 @@ function changeScreen(source){
   $('key').checked=false;
   choose(war==='一战'?periods[1]:war==='二战'?periods[4]:null,zone,war==='二战')
  }
- refreshPicks();
- if(visible.length>1){playing=true;selectPoint(visible[0],0,true)}
+ refreshPicks();startResults()
 }
 rangePick.onchange=()=>changeScreen('range');
 groupPick.onchange=()=>changeScreen('group');
 $('screenReset').onclick=()=>changeScreen('reset');
 function setExpanded(on){
- if(on)refreshPicks();
+ if(on){refreshPicks();writeYears(firstYear,lastYear)}
  atlasBox.classList.toggle('expandedMap',on);
  document.documentElement.classList.toggle('mapLocked',on);
  fullButton.textContent=on?'退出全屏':'⛶ 全屏';
