@@ -86,6 +86,30 @@ article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501
 .mapTag strong{font-size:15px}.mapTag span{color:#efe3ff}
 @media(max-width:520px){.playBar{gap:6px}#playScope{font-size:12px}#atlas #playMap{min-width:73px}}
 
+#atlas #mapDetails{display:none}
+#atlas #fullMap{font-weight:bold;color:var(--w);border-color:var(--w)}
+html.mapLocked,html.mapLocked body{overflow:hidden}
+#atlas.expandedMap{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;z-index:9999;margin:0;border:0;border-radius:0;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#atlas.expandedMap .bar{flex:none;padding:6px 10px}
+#atlas.expandedMap .bar h2{margin:0;font-size:17px}
+#atlas.expandedMap #fold,#atlas.expandedMap [data-mapwar],#atlas.expandedMap .mapFoot{display:none}
+#atlas.expandedMap #mapDetails{display:block}
+#atlas.expandedMap #mapBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#atlas.expandedMap .mapGrid{position:relative;display:block;flex:1;min-height:0;overflow:hidden}
+#atlas.expandedMap #chart{height:100%}
+#atlas.expandedMap #info{display:none;position:absolute;inset:0 0 0 auto;z-index:8;width:min(92%,365px);height:100%;max-height:none;background:var(--bg);box-shadow:0 0 20px #0002}
+#atlas.expandedMap.showDetails #info{display:block}
+#atlas.expandedMap #scrub{flex:none}
+@media(max-width:620px){#atlas.expandedMap #mapCount{display:none}}
+@media(max-height:550px){
+ #atlas.expandedMap #yearSteps,#atlas.expandedMap .track,#atlas.expandedMap #playScope,#atlas.expandedMap .mapLegend{display:none}
+ #atlas.expandedMap #scrub:not([hidden]){display:flex;align-items:center;gap:12px;padding:4px 10px}
+ #atlas.expandedMap .playBar{margin:0;flex:none}
+ #atlas.expandedMap .timeHead{flex:1}
+ #atlas.expandedMap #now{font-size:12px}
+}
+@media(max-height:550px) and (max-width:600px){#atlas.expandedMap #scrub:not([hidden]){display:block}}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -98,7 +122,7 @@ article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501
 <div id="zones" aria-label="选择战区"></div><div class="tools"><button id="reset">重置筛选</button><select id="year" aria-label="指定年份"><option value="">选年份</option><option>1900</option><option>1901</option><option>1904</option><option>1905</option><option>1907</option><option>1911</option><option>1912</option><option>1914</option><option>1915</option><option>1916</option><option>1917</option><option>1918</option><option>1919</option><option>1920</option><option>1921</option><option>1922</option><option>1924</option><option>1925</option><option>1926</option><option>1927</option><option>1928</option><option>1929</option><option>1931</option><option>1932</option><option>1933</option><option>1934</option><option>1935</option><option>1936</option><option>1937</option><option>1938</option><option>1939</option><option>1940</option><option>1941</option><option>1942</option><option>1943</option><option>1944</option><option>1945</option><option>1946</option><option>1947</option><option>1948</option><option>1949</option><option>1950</option></select><select id="side" aria-label="范围"><option value="">中外对照</option><option>中国</option><option>世界</option></select><select id="kind" aria-label="类别"><option value="">全部类别</option><option>军事</option><option>政治</option><option>经济</option><option>社会文化</option><option>外交</option></select><label><input type="checkbox" id="key"> 仅看重点</label><input type="search" id="find" aria-label="搜索事件或评价" placeholder="搜索战役、地点、评价…"></div>
 <div class="flex"><div id="result" aria-live="polite">全部 227 条 · 按起始时间排列</div><button id="toggle">展开全部评价</button></div>
 <section id="atlas" hidden aria-label="两次世界大战战区地图">
-<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button></div></div>
+<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button><button id="mapDetails" aria-expanded="false">详情</button><button id="fullMap" aria-pressed="false">⛶ 全屏</button></div></div>
 <div id="mapBody">
 <div class="mapGrid">
 <div id="chart">
@@ -894,6 +918,7 @@ function size(){
 }
 const px=lon=>width/2+wrap(lon-midX)*scale*ratio,py=lat=>height/2-(lat-midY)*scale;
 function fitTo(ps,close=false){
+ if(playing)pauseMap();
  if(!ps.length||!plane.clientWidth)return;
  size();
  const xs=ps.map(p=>p.lon).sort((a,b)=>a-b),ys=ps.map(p=>p.lat);
@@ -998,13 +1023,41 @@ function el(tag,text,cls=''){
 function action(text,fn,cls=''){
  const b=el('button',text,cls);b.onclick=fn;return b
 }
+// 自动播放在每个间隔的末段移动，抵达后统一更新选中点和时间轴。
+let travelFrame=0;
+function stopTravel(){
+ cancelAnimationFrame(travelFrame);travelFrame=0
+}
+function destination(item,index){
+ const [y,x]=item.locs[index],r=Math.max(.55,Math.cos(y*Math.PI/180));
+ const sea=['太平洋','海上','大西洋'].includes(item.r.dataset.front);
+ return {x,y,r,z:sea?clamp(scale,3.4,10):clamp(scale,10,95)}
+}
+function travelTo(item,duration){
+ const start=performance.now(),x=midX,y=midY,r=ratio,z=scale;
+ const end=destination(item,0),dx=wrap(end.x-x),dy=end.y-y;
+ const distance=Math.max(Math.abs(dx)*r/width,Math.abs(dy)/height);
+ const overviewScale=Math.max(width/(360*r),Math.min(z,end.z,.85/Math.max(distance,.00001)));
+ function tick(now){
+  const t=duration?clamp((now-start)/duration,0,1):1;
+  if(t>=1){
+   travelFrame=0;midX=end.x;midY=end.y;ratio=end.r;scale=end.z;
+   selectPoint(item);return
+  }
+  const u=t*t*(3-2*t);
+  midX=wrap(x+dx*u);midY=y+dy*u;ratio=r+(end.r-r)*u;
+  scale=1/((1-u)/z+u/end.z+4*u*(1-u)*Math.max(0,1/overviewScale-.5/z-.5/end.z));
+  draw();travelFrame=requestAnimationFrame(tick)
+ }
+ tick(start)
+}
 function selectPoint(item,i=0,focus=false,list=[]){
+ stopTravel();
  chosen?.r.classList.remove('selected');chosen=item;where=i;item.r.classList.add('selected');
  const [lat,lon,place]=item.locs[i];
  if(focus){
-  size();midX=lon;midY=lat;ratio=Math.max(.55,Math.cos(lat*Math.PI/180));
-  const sea=['太平洋','海上','大西洋'].includes(item.r.dataset.front);
-  scale=sea?Math.max(3.4,Math.min(10,scale)):Math.max(10,Math.min(95,scale));
+  size();const end=destination(item,i);
+  midX=lon;midY=lat;ratio=end.r;scale=end.z;
  }
  draw();panel.replaceChildren();
  if(list.length>1){
@@ -1019,7 +1072,7 @@ function selectPoint(item,i=0,focus=false,list=[]){
  $('cursor').setAttribute('aria-valuetext',$('now').textContent);
  panel.append(el('small',item.r.dataset.war+' · '+item.r.dataset.front+'　'+(pos+1)+' / '+visible.length),el('h3',item.name,item.cn?'red':'blue'),el('p',item.date),el('div','⌖ '+place,'where'));
  const center=action('⌖ 定位地图',()=>{
-  selectPoint(item,i,true,list);
+  setDetails(false);selectPoint(item,i,true,list);
   $('chart').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
  },'recenter');
  panel.querySelector('.where').append(center);
@@ -1029,7 +1082,7 @@ function selectPoint(item,i=0,focus=false,list=[]){
  }
  const nav=el('div','','mapActions'),prev=action('上一场',()=>selectPoint(visible[pos-1],0,true)),next=action('下一场',()=>selectPoint(visible[pos+1],0,true));
  prev.disabled=pos===0;next.disabled=pos===visible.length-1;
- nav.append(prev,next,action('定位时间线',()=>{pauseMap();if(!overview)item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
+ nav.append(prev,next,action('定位时间线',async()=>{pauseMap();if(expandedMap())await leaveMap();if(!overview)item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
  if(overview)panel.append(nav,el('p',item.record.v),el('p',item.record.m),el('p',item.record.e,'eval'));
  else panel.append(nav,el('p',item.r.querySelector('p').textContent),el('p','评价　'+item.r.querySelector('details p').textContent,'eval'));
  panel.scrollTop=0;scheduleMap()
@@ -1041,20 +1094,24 @@ function playStatus(){
  $('playScope').textContent=(front||'当前筛选')+' · '+(4/+$('playSpeed').value).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 秒/场'
 }
 function pauseMap(){
+ stopTravel();
  playing=false;clearTimeout(playTimer);playStatus()
 }
 function scheduleMap(){
+ stopTravel();
  clearTimeout(playTimer);
  if(playing&&chosen===visible.at(-1))playing=false;
  playStatus();
+ const interval=4000/+$('playSpeed').value;
+ const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(1250,interval*.46);
  if(playing)playTimer=setTimeout(()=>{
   const next=visible[visible.indexOf(chosen)+1];
-  if(playing&&next)selectPoint(next,0,true);else pauseMap()
- },4000/+$('playSpeed').value)
+  if(playing&&next)travelTo(next,duration);else pauseMap()
+ },interval-duration)
 }
 $('playMap').onclick=()=>{
  if(playing)return pauseMap();
- playing=true;
+ setDetails(false);playing=true;
  if(!chosen||chosen===visible.at(-1))selectPoint(visible[0],0,true);
  else scheduleMap()
 };
@@ -1100,6 +1157,7 @@ function openMap(on){
 $('fold').onclick=()=>openMap($('mapBody').hidden);
 for(const b of all('[data-mapwar]'))b.onclick=()=>{const v=b.dataset.mapwar;choose(era===v?null:periods[+v]);if($('mapBody').hidden)openMap(true)};
 function zoom(f,x=width/2,y=height/2){
+ if(playing)pauseMap();
  const old=scale;scale=clamp(scale*f,width/(360*ratio),480);
  midX=wrap(midX+(x-width/2)*(1/old-1/scale)/ratio);
  midY=clamp(midY-(y-height/2)*(1/old-1/scale),-75,78);draw()
@@ -1164,6 +1222,40 @@ plane.addEventListener('wheel',e=>{
  const r=plane.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
  zoom(Math.exp(clamp(-dy*(e.ctrlKey ? .009 : .0025),-.5,.5)),e.clientX-r.left,e.clientY-r.top)
 },{passive:false});
-new ResizeObserver(()=>{if(plane.clientWidth&&points.length&&plane.clientWidth!==width)fitTo(points)}).observe(plane);
+const atlasBox=$('atlas'),fullButton=$('fullMap');
+const expandedMap=()=>atlasBox.classList.contains('expandedMap');
+function setDetails(on){
+ atlasBox.classList.toggle('showDetails',on);
+ $('mapDetails').setAttribute('aria-expanded',String(on));
+ $('mapDetails').textContent=on?'关闭详情':'详情'
+}
+$('mapDetails').onclick=()=>setDetails(!atlasBox.classList.contains('showDetails'));
+function setExpanded(on){
+ atlasBox.classList.toggle('expandedMap',on);
+ document.documentElement.classList.toggle('mapLocked',on);
+ fullButton.textContent=on?'退出全屏':'⛶ 全屏';
+ fullButton.setAttribute('aria-pressed',String(on));setDetails(false)
+}
+async function leaveMap(){
+ if(document.fullscreenElement===atlasBox)await document.exitFullscreen();
+ setExpanded(false)
+}
+fullButton.onclick=async()=>{
+ if(expandedMap())return leaveMap();
+ if($('mapBody').hidden)openMap(true);
+ setExpanded(true);
+ if(document.fullscreenEnabled&&atlasBox.requestFullscreen){
+  try{await atlasBox.requestFullscreen()}catch{/* 保留窗口内全屏 */}
+ }
+};
+document.addEventListener('fullscreenchange',()=>setExpanded(document.fullscreenElement===atlasBox));
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&expandedMap()&&!document.fullscreenElement)leaveMap()
+});
+new ResizeObserver(()=>{
+ if(!plane.clientWidth||!points.length||(plane.clientWidth===width&&plane.clientHeight===height))return;
+ if(chosen){size();draw()}else fitTo(points)
+}).observe(plane);
+
 filter()
 </script></body></html>
