@@ -164,6 +164,28 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 #info .refs a{color:var(--w);text-decoration:underline}
 @media(max-height:500px){#atlas.expandedMap #quickDates{padding:1px 6px}#atlas #periodButtons button{min-height:28px;padding:2px 9px}}
 
+#battleLookup,#atlas.expandedMap #queryBadge{display:none}
+#atlas.expandedMap #battleLookup{display:flex;flex:none;gap:6px;align-items:center;justify-content:center;background:var(--band);padding:4px 10px}
+#battleLookup input,#battleLookup select{font:inherit;font-size:15px;background:var(--bg);border:1px solid var(--rule);border-radius:7px;color:var(--ink);min-width:0;height:34px;padding:0 7px}
+#battleLookup input{flex:1;max-width:420px;font-size:16px}
+#battleLookup select{width:126px}
+#atlas #battleLookup button{min-height:34px;padding:2px 9px;white-space:nowrap}
+#atlas #battleLookup button[type=submit]{background:#6125a0;color:white;border:0}
+#lookupCount{font-size:13px;white-space:nowrap;color:var(--mute)}
+#atlas #queryBadge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+@media(max-width:570px){
+ #atlas.expandedMap #battleLookup{gap:4px;padding:2px 6px}
+ #battleLookup select{width:80px;font-size:13px;padding:0 2px}
+ #atlas #battleLookup button{padding:2px 5px}
+ #lookupCount{font-size:12px}
+}
+@media(max-height:500px) and (min-width:740px){
+ #atlas.expandedMap #battleLookup{position:absolute;top:50px;left:0;width:48%;box-sizing:border-box;padding:1px 6px}
+ #atlas.expandedMap #quickDates{margin-left:48%;height:36px;box-sizing:border-box}
+ #battleLookup select{width:84px;font-size:13px;padding:0 2px}
+ #atlas #battleLookup button{padding:2px 5px}
+}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -176,10 +198,15 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 <div id="zones" aria-label="选择战区"></div><div class="tools"><button id="reset">重置筛选</button><select id="year" aria-label="指定年份"><option value="">选年份</option><option>1900</option><option>1901</option><option>1904</option><option>1905</option><option>1907</option><option>1911</option><option>1912</option><option>1914</option><option>1915</option><option>1916</option><option>1917</option><option>1918</option><option>1919</option><option>1920</option><option>1921</option><option>1922</option><option>1924</option><option>1925</option><option>1926</option><option>1927</option><option>1928</option><option>1929</option><option>1931</option><option>1932</option><option>1933</option><option>1934</option><option>1935</option><option>1936</option><option>1937</option><option>1938</option><option>1939</option><option>1940</option><option>1941</option><option>1942</option><option>1943</option><option>1944</option><option>1945</option><option>1946</option><option>1947</option><option>1948</option><option>1949</option><option>1950</option></select><select id="side" aria-label="范围"><option value="">中外对照</option><option>中国</option><option>世界</option></select><select id="kind" aria-label="类别"><option value="">全部类别</option><option>军事</option><option>政治</option><option>经济</option><option>社会文化</option><option>外交</option></select><label><input type="checkbox" id="key"> 仅看重点</label><input type="search" id="find" aria-label="搜索事件或评价" placeholder="搜索战役、地点、评价…"></div>
 <div class="flex"><div id="result" aria-live="polite">全部 227 条 · 按起始时间排列</div><button id="toggle">展开全部评价</button></div>
 <section id="atlas" hidden aria-label="两次世界大战战区地图">
-<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><button id="yearBadge" hidden></button><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button><button id="mapDetails" aria-expanded="false">详情</button><button id="fullMap" aria-pressed="false">⛶ 全屏</button></div></div>
+<div class="bar"><h2>战区地图</h2><span id="mapCount"></span><button id="yearBadge" hidden></button><button id="queryBadge" hidden></button><div class="mapwars"><button data-mapwar="1">一战</button><button data-mapwar="4">二战</button><button id="fold" aria-expanded="true">收起地图</button><button id="mapDetails" aria-expanded="false">详情</button><button id="fullMap" aria-pressed="false">⛶ 全屏</button></div></div>
 <div id="screenFilters" role="group" aria-label="全屏播放筛选">
 <select id="screenRange" aria-label="战争范围"></select><select id="screenGroup" aria-label="战区"></select><button id="screenReset" type="button">重置</button>
 </div>
+<form id="battleLookup" role="search" autocomplete="off">
+<select id="lookupType" aria-label="搜索字段"><option value="all">全部字段</option><option value="name">战役名称</option><option value="place">地点</option><option value="party">参战国家与势力</option><option value="person">人物</option></select>
+<input type="search" id="lookupText" aria-label="搜索战役、地点、国家或人物" placeholder="战役、地点、国家、人物" maxlength="90" enterkeyhint="search">
+<button type="submit">搜索</button><button id="clearLookup" type="button" aria-label="清空搜索">清空</button>
+<output id="lookupCount" aria-live="polite"></output></form>
 <div id="quickDates"><select id="periodFamily" aria-label="快捷时段分组"></select><div id="periodButtons" role="group" aria-label="常用时间段"></div></div>
 <form id="mapYears" autocomplete="off">
 <span id="yearHint">按战役起始年</span>
@@ -925,7 +952,7 @@ function filter(){
 
  for(const r of rows){
  const d=r.dataset;
- r.hidden=!!(!inYears(+d.year)||(front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
+ r.hidden=!!(!inYears(+d.year)||!matchesRow(r)||(front ? d.front!==front || (era==='3'&&!d.era.split(' ').includes('3')) : era&&!d.era.split(' ').includes(era)&&!(includeEarly&&d.war==='二战'))||($('year').value&&d.year!==$('year').value)||($('side').value&&d.side!==$('side').value)||($('kind').value&&d.kind!==$('kind').value)||($('key').checked&&d.key!=='1')||(q&&!(r.textContent+' '+d.topic).toLowerCase().includes(q)));
  if(!r.hidden){count++;cn+=Number(d.side==='中国');k+=Number(d.key)}
  }
  $('cc').textContent=cn;$('wc').textContent=count-cn;$('kc').textContent=k;
@@ -947,6 +974,7 @@ all('[data-view]').forEach(b=>b.onclick=()=>{for(const p of all('[data-view]')){
 onscroll=()=>$('up').hidden=scrollY<480;$('up').onclick=()=>scrollTo(0,0);
 // 战役名是地点与年表的关联键。沿用时间线顺序，避免额外的筛选状态。
 const places={"采尔山战役主战开始": [[44.6, 19.49, "塞尔维亚·采尔山"]], "蒙斯战役": [[50.46, 3.95, "比利时·蒙斯"]], "坦嫩贝格战役": [[53.5, 20.14, "今波兰·斯滕巴克一带"]], "第一次马恩河战役": [[48.96, 2.88, "法国·莫城及马恩河沿岸"]], "桑德方丹战役": [[-28.7, 18.55, "今纳米比亚·桑德方丹"]], "第一次伊普尔战役": [[50.85, 2.89, "比利时·伊普尔"]], "科卢巴拉战役": [[44.38, 20.26, "塞尔维亚·拉扎雷瓦茨附近"]], "坦噶战役": [[-5.07, 39.1, "今坦桑尼亚·坦噶"]], "日英联军攻占青岛": [[36.07, 120.32, "山东·青岛"]], "福克兰群岛海战": [[-53.6, -56.2, "南大西洋·福克兰群岛东南海域"]], "萨勒卡默什战役": [[40.34, 42.57, "今土耳其·萨勒卡默什"]], "多格尔沙洲海战": [[54.4, 5.4, "北海·多格尔沙洲附近"]], "加里波利战役": [[40.24, 26.28, "达达尼尔海峡·加里波利半岛"]], "第二次伊普尔战役中的毒气攻击": [[50.9, 2.88, "比利时·伊普尔以北"]], "戈尔利采—塔尔努夫攻势开始": [[49.65, 21.16, "今波兰·戈尔利采"]], "库特围城战": [[32.51, 45.82, "今伊拉克·库特"]], "凡尔登战役": [[49.2, 5.43, "法国·凡尔登东北要塞区"]], "纳罗奇湖攻势开始": [[54.87, 26.75, "今白俄罗斯·纳罗奇湖"]], "日德兰海战": [[56.8, 5.8, "北海·日德兰半岛以西"]], "布鲁西洛夫攻势": [[50.75, 25.33, "今乌克兰·卢茨克突破地段"]], "索姆河战役": [[50.0, 2.65, "法国·索姆河流域阿尔贝一带"]], "德国恢复无限制潜艇战": [[50.0, -12.0, "北大西洋·不列颠群岛西南航道示意"]], "第三次伊普尔战役（帕斯尚达尔）": [[50.9, 3.02, "比利时·帕斯尚达尔"]], "卡波雷托战役爆发": [[46.25, 13.58, "今斯洛文尼亚·科巴里德"]], "康布雷战役": [[50.13, 3.18, "法国·康布雷附近"]], "德军春季攻势": [[49.85, 3.28, "法国·圣康坦方向"]], "第二次马恩河战役": [[49.04, 3.4, "法国·蒂耶里堡一带"]], "百日攻势": [[49.89, 2.3, "法国·亚眠（攻势起点）"]], "亚眠战役": [[49.85, 2.52, "法国·亚眠以东"]], "米吉多战役": [[32.4, 34.88, "沙龙平原·沿海突破地段"]], "维托里奥·威尼托战役": [[45.99, 12.3, "意大利·维托里奥韦内托"]], "九一八事变": [[41.84, 123.46, "辽宁·沈阳柳条湖"]], "江桥抗战开始": [[46.77, 123.68, "黑龙江·泰来嫩江桥"]], "一·二八淞沪抗战": [[31.27, 121.48, "上海·闸北一带"]], "长城抗战": [[40.01, 119.75, "河北·山海关（战事起点）"], [40.45, 118.3, "河北·喜峰口"]], "七七事变": [[39.85, 116.21, "北京·卢沟桥"]], "淞沪会战": [[31.42, 121.35, "上海·罗店一带"]], "平型关大捷": [[39.36, 113.99, "山西·灵丘平型关附近"]], "忻口会战": [[38.55, 112.73, "山西·忻口"]], "夜袭阳明堡机场": [[39.01, 112.87, "山西·代县阳明堡机场旧址"]], "四行仓库保卫战": [[31.242, 121.466, "上海·四行仓库"]], "南京保卫战": [[32.04, 118.8, "江苏·南京"]], "徐州会战": [[34.26, 117.19, "江苏·徐州"]], "台儿庄战役": [[34.56, 117.73, "山东·枣庄台儿庄"]], "武汉会战": [[30.58, 114.3, "湖北·武汉"]], "德国闪击波兰": [[54.41, 18.67, "今波兰·维斯特普拉特半岛"]], "大西洋海战": [[51.0, -32.0, "北大西洋中部·跨洋护航航线示意"]], "第一次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "拉普拉塔河口海战": [[-34.6, -49.9, "南大西洋·拉普拉塔河口外海"]], "昆仑关战役": [[23.1, 108.8, "广西·南宁昆仑关"]], "德国入侵丹麦和挪威": [[59.67, 10.61, "挪威·奥斯陆峡湾"], [55.68, 12.57, "丹麦·哥本哈根"]], "枣宜会战": [[31.13, 112.62, "湖北·宜城一带"]], "德军发动西线攻势": [[49.7, 4.94, "法国·色当突破口"]], "敦刻尔克撤退": [[51.04, 2.38, "法国·敦刻尔克"]], "不列颠之战": [[51.13, 1.31, "英格兰·多佛海峡上空"]], "百团大战": [[37.86, 113.58, "山西·阳泉附近的正太铁路"], [36.77, 113.38, "山西·武乡关家垴（反击阶段）"]], "托布鲁克围城战": [[32.08, 23.96, "利比亚·托布鲁克"]], "克里特岛战役": [[35.52, 23.83, "克里特岛·马莱迈机场"]], "“俾斯麦”号被击沉": [[48.17, -16.2, "北大西洋·法国布雷斯特以西"]], "苏德战争爆发": [[52.08, 23.66, "今白俄罗斯·布列斯特要塞"]], "基辅战役": [[50.45, 30.52, "今乌克兰·基辅"]], "第二次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "列宁格勒保卫战": [[59.94, 30.31, "今俄罗斯·圣彼得堡"]], "莫斯科保卫战": [[55.75, 37.62, "俄罗斯·莫斯科"]], "日军偷袭珍珠港": [[21.36, -157.97, "夏威夷·珍珠港"]], "香港保卫战": [[22.28, 114.17, "香港岛北岸"]], "第三次长沙会战": [[28.23, 112.94, "湖南·长沙"]], "新加坡战役": [[1.38, 103.7, "新加坡岛西北部"]], "中国远征军第一次入缅": [[18.94, 96.43, "缅甸·同古"]], "仁安羌战役": [[20.46, 94.87, "缅甸·仁安羌"]], "珊瑚海海战": [[-15.2, 155.5, "珊瑚海·新几内亚东南海域"]], "中途岛海战": [[30.5, -178.5, "太平洋·中途岛西北海域"]], "第一次阿拉曼战役": [[30.84, 28.96, "埃及·阿拉曼"]], "斯大林格勒战役": [[48.71, 44.51, "今俄罗斯·伏尔加格勒"]], "瓜达尔卡纳尔岛战役": [[-9.43, 160.05, "所罗门群岛·瓜达尔卡纳尔岛"]], "米尔恩湾战役": [[-10.4, 150.55, "新几内亚东部·米尔恩湾"]], "第二次阿拉曼战役": [[30.84, 28.96, "埃及·阿拉曼"]], "“火炬”行动": [[36.77, 3.06, "阿尔及利亚·阿尔及尔登陆区"], [33.6, -7.63, "摩洛哥·卡萨布兰卡登陆区"], [35.7, -0.64, "阿尔及利亚·奥兰登陆区"]], "“天王星”行动合围阶段": [[48.69, 43.53, "俄罗斯·顿河畔卡拉奇"]], "凯塞林隘口战役": [[35.26, 8.74, "突尼斯·凯塞林隘口"]], "库尔斯克会战": [[51.74, 36.19, "俄罗斯·库尔斯克突出部"]], "盟军登陆西西里岛": [[37.07, 14.24, "意大利·西西里岛杰拉登陆区"]], "常德会战": [[29.03, 111.7, "湖南·常德"]], "塔拉瓦战役": [[1.35, 172.93, "塔拉瓦环礁·贝蒂奥岛"]], "卡西诺战役": [[41.49, 13.81, "意大利·卡西诺"]], "英帕尔战役": [[24.82, 93.94, "印度·英帕尔"]], "豫湘桂战役": [[34.75, 113.62, "河南·郑州方向（豫中阶段）"], [28.23, 112.94, "湖南·长沙方向（长衡阶段）"], [25.27, 110.29, "广西·桂林方向（桂柳阶段）"]], "科希马战役": [[25.67, 94.11, "印度·科希马"]], "腾冲战役": [[25.02, 98.49, "云南·腾冲"]], "密支那战役": [[25.39, 97.39, "缅甸·密支那"]], "诺曼底登陆": [[49.37, -0.88, "法国·诺曼底奥马哈海滩"], [49.29, -0.25, "法国·诺曼底宝剑海滩"]], "塞班岛战役": [[15.19, 145.75, "马里亚纳群岛·塞班岛"]], "菲律宾海海战": [[15.0, 137.0, "菲律宾海·马里亚纳群岛以西"]], "衡阳保卫战": [[26.89, 112.57, "湖南·衡阳"]], "“巴格拉季昂”行动": [[53.9, 27.57, "今白俄罗斯·明斯克方向"]], "“市场花园”行动": [[51.98, 5.91, "荷兰·阿纳姆大桥"]], "莱特湾海战": [[10.83, 125.42, "菲律宾·莱特湾"]], "阿登战役": [[50.0, 5.72, "比利时·巴斯托涅"]], "布达佩斯围城战": [[47.5, 19.04, "匈牙利·布达佩斯"]], "硫磺岛战役": [[24.78, 141.32, "小笠原群岛·硫磺岛"]], "冲绳战役": [[26.36, 127.75, "琉球群岛·冲绳本岛"]], "湘西会战": [[27.06, 110.57, "湖南·雪峰山东麓洞口一带"]], "柏林战役": [[52.52, 13.4, "德国·柏林"]], "美国向广岛、长崎投下原子弹": [[34.395, 132.454, "日本·广岛"], [32.774, 129.864, "日本·长崎"]], "苏军进入中国东北对日作战": [[44.4, 131.15, "黑龙江·绥芬河方向"], [49.59, 117.45, "内蒙古·满洲里方向"]]};
+const parties={"采尔山战役主战开始": ["塞尔维亚 奥匈帝国", "普特尼克", ""], "蒙斯战役": ["英国 德国", "弗伦奇", ""], "坦嫩贝格战役": ["德国 俄国", "兴登堡、鲁登道夫、萨姆索诺夫", ""], "第一次马恩河战役": ["英国 法国 德国", "霞飞、小毛奇", "马恩河战役"], "马恩河战役": ["英国 法国 德国", "霞飞、小毛奇", "第一次马恩河战役"], "桑德方丹战役": ["南非联邦 德国", "格兰特", ""], "第一次伊普尔战役": ["英国 法国 比利时 德国", "弗伦奇", ""], "科卢巴拉战役": ["塞尔维亚 奥匈帝国", "米希奇", ""], "坦噶战役": ["英国 英属印度 德国", "莱托·福尔贝克", ""], "日英联军攻占青岛": ["日本 英国 德国 奥匈帝国", "神尾光臣", ""], "福克兰群岛海战": ["英国 德国", "斯特迪 施佩", ""], "萨勒卡默什战役": ["俄国 奥斯曼帝国", "恩维尔帕夏", ""], "多格尔沙洲海战": ["英国 德国", "贝蒂 希佩尔", ""], "加里波利战役": ["英国 法国 澳大利亚 新西兰 奥斯曼帝国", "凯末尔、汉密尔顿、丘吉尔", ""], "第二次伊普尔战役中的毒气攻击": ["英国 加拿大 法国 比利时 德国", "弗伦奇", ""], "戈尔利采—塔尔努夫攻势开始": ["德国 奥匈帝国 俄国", "马肯森", ""], "库特围城战": ["英国 英属印度 奥斯曼帝国", "汤森", ""], "凡尔登战役": ["法国 德国", "贝当、法金汉", ""], "纳罗奇湖攻势开始": ["俄国 德国", "埃弗特", ""], "日德兰海战": ["英国 德国", "杰利科、舍尔", ""], "布鲁西洛夫攻势": ["俄国 奥匈帝国 德国", "布鲁西洛夫", ""], "索姆河战役": ["英国 法国 德国", "黑格、福煦", ""], "德国恢复无限制潜艇战": ["德国 英国", "霍尔岑多夫", ""], "第三次伊普尔战役（帕斯尚达尔）": ["英国 加拿大 澳大利亚 新西兰 法国 德国", "黑格", ""], "卡波雷托战役爆发": ["德国 奥匈帝国 意大利", "隆美尔 卡多尔纳", ""], "康布雷战役": ["英国 德国", "宾 黑格", ""], "德军春季攻势": ["德国 英国 法国 美国", "鲁登道夫", ""], "第二次马恩河战役": ["法国 美国 英国 意大利 德国", "福煦、鲁登道夫", ""], "百日攻势": ["英国 法国 美国 加拿大 澳大利亚 德国", "福煦 黑格", ""], "亚眠战役": ["英国 法国 加拿大 澳大利亚 德国", "黑格 罗林森", ""], "米吉多战役": ["英国 奥斯曼帝国", "艾伦比", ""], "维托里奥·威尼托战役": ["意大利 英国 法国 奥匈帝国", "迪亚兹", ""], "九一八事变": ["中国 日本", "张学良 石原莞尔 板垣征四郎", " 柳条湖事变 沈阳事变"], "江桥抗战开始": ["中国 日本", "马占山", ""], "一·二八淞沪抗战": ["中国 日本", "蒋光鼐、蔡廷锴、张治中", " 一二八事变"], "长城抗战": ["中国 日本", "宋哲元、傅作义、关麟征", ""], "七七事变": ["中国 日本", "吉星文 宋哲元 佟麟阁 赵登禹", " 卢沟桥事变"], "淞沪会战": ["中国 日本", "张治中、陈诚、松井石根", ""], "平型关大捷": ["中国 日本 八路军", "林彪、聂荣臻", ""], "忻口会战": ["中国 日本", "卫立煌、郝梦龄、板垣征四郎", ""], "夜袭阳明堡机场": ["中国 日本 八路军", "陈锡联 赵崇德", ""], "四行仓库保卫战": ["中国 日本", "谢晋元", " 八百壮士"], "南京保卫战": ["中国 日本", "唐生智、松井石根", ""], "徐州会战": ["中国 日本", "李宗仁", ""], "台儿庄战役": ["中国 日本", "李宗仁、孙连仲、张自忠", ""], "武汉会战": ["中国 日本", "蒋介石、陈诚、冈村宁次", ""], "德国闪击波兰": ["德国 波兰", "古德里安、博克", ""], "大西洋海战": ["英国 德国 美国 加拿大", "邓尼茨", ""], "第一次长沙会战": ["中国 日本", "薛岳 冈村宁次", ""], "拉普拉塔河口海战": ["英国 新西兰 德国", "哈伍德 朗斯多夫", ""], "昆仑关战役": ["中国 日本", "杜聿明、郑洞国、中村正雄", ""], "德国入侵丹麦和挪威": ["德国 丹麦 挪威 英国 法国 波兰", "法尔肯霍斯特", ""], "枣宜会战": ["中国 日本", "张自忠 李宗仁", ""], "德军发动西线攻势": ["德国 法国 英国 荷兰 比利时 卢森堡", "古德里安 曼施坦因", ""], "敦刻尔克撤退": ["英国 法国 德国", "拉姆齐、戈特、伦德施泰特", ""], "不列颠之战": ["英国 德国", "丘吉尔、道丁、戈林", ""], "百团大战": ["中国 日本 八路军", "彭德怀、左权", ""], "托布鲁克围城战": ["英国 澳大利亚 德国 意大利", "隆美尔 莫尔斯黑德", ""], "克里特岛战役": ["德国 英国 希腊 新西兰 澳大利亚", "施图登特 弗赖伯格", ""], "“俾斯麦”号被击沉": ["英国 德国", "吕特晏斯 托维", ""], "苏德战争爆发": ["德国 苏联 罗马尼亚", "希特勒 斯大林", " 巴巴罗萨行动"], "基辅战役": ["德国 苏联", "古德里安 基尔波诺斯", ""], "第二次长沙会战": ["中国 日本", "薛岳 阿南惟几", ""], "列宁格勒保卫战": ["德国 苏联 芬兰", "朱可夫 戈沃罗夫", ""], "莫斯科保卫战": ["德国 苏联", "朱可夫、博克", ""], "日军偷袭珍珠港": ["日本 美国", "山本五十六、南云忠一", "珍珠港事件"], "珍珠港事件": ["日本 美国", "山本五十六、南云忠一", "日军偷袭珍珠港"], "香港保卫战": ["英国 加拿大 英属印度 日本", "莫德庇 杨慕琦", ""], "第三次长沙会战": ["中国 日本", "薛岳", ""], "新加坡战役": ["英国 澳大利亚 英属印度 日本", "白思华 山下奉文", ""], "中国远征军第一次入缅": ["中国 英国 日本", "戴安澜、孙立人、史迪威", "中国远征军入缅作战"], "中国远征军入缅作战": ["中国 英国 日本", "戴安澜、孙立人、史迪威", "中国远征军第一次入缅"], "仁安羌战役": ["中国 英国 日本", "孙立人 刘放吾", ""], "珊瑚海海战": ["美国 澳大利亚 日本", "弗莱彻 井上成美", ""], "中途岛海战": ["美国 日本", "尼米兹、斯普鲁恩斯、山本五十六", ""], "第一次阿拉曼战役": ["英国 澳大利亚 新西兰 南非 德国 意大利", "奥金莱克 隆美尔", ""], "斯大林格勒战役": ["苏联 德国 罗马尼亚", "朱可夫、崔可夫、保卢斯", ""], "瓜达尔卡纳尔岛战役": ["美国 日本 澳大利亚", "范德格里夫特、百武晴吉", ""], "米尔恩湾战役": ["澳大利亚 美国 日本", "克劳斯", ""], "第二次阿拉曼战役": ["英国 澳大利亚 新西兰 南非 德国 意大利", "蒙哥马利、隆美尔", "阿拉曼战役"], "阿拉曼战役": ["英国 澳大利亚 新西兰 南非 德国 意大利", "蒙哥马利、隆美尔", "第二次阿拉曼战役"], "“火炬”行动": ["美国 英国 维希法国", "艾森豪威尔 巴顿", ""], "“天王星”行动合围阶段": ["苏联 德国 罗马尼亚", "朱可夫 华西列夫斯基", " 天王星行动"], "凯塞林隘口战役": ["美国 英国 法国 德国 意大利", "隆美尔 弗雷登道尔", ""], "库尔斯克会战": ["苏联 德国", "朱可夫、曼施坦因", ""], "盟军登陆西西里岛": ["美国 英国 加拿大 德国 意大利", "巴顿、蒙哥马利", "西西里登陆"], "西西里登陆": ["美国 英国 加拿大 德国 意大利", "巴顿、蒙哥马利", "盟军登陆西西里岛"], "常德会战": ["中国 日本", "余程万、横山勇", ""], "塔拉瓦战役": ["美国 日本", "朱利安·史密斯 柴崎惠次", ""], "卡西诺战役": ["美国 英国 法国 波兰 新西兰 德国", "安德斯 凯塞林", ""], "英帕尔战役": ["英国 英属印度 日本", "斯利姆 牟田口廉也", ""], "豫湘桂战役": ["中国 日本", "冈村宁次", " 一号作战"], "科希马战役": ["英国 英属印度 日本", "斯利姆 佐藤幸德", ""], "腾冲战役": ["中国 日本", "霍揆彰", ""], "密支那战役": ["中国 美国 日本", "史迪威 孙立人", ""], "诺曼底登陆": ["美国 英国 加拿大 法国 德国", "艾森豪威尔、蒙哥马利、隆美尔", " 霸王行动 D-Day"], "塞班岛战役": ["美国 日本", "斋藤义次", ""], "菲律宾海海战": ["美国 日本", "斯普鲁恩斯 小泽治三郎", ""], "衡阳保卫战": ["中国 日本", "方先觉", ""], "“巴格拉季昂”行动": ["苏联 德国", "朱可夫 罗科索夫斯基", " 白俄罗斯战役"], "“市场花园”行动": ["英国 美国 波兰 德国", "蒙哥马利 莫德尔", ""], "莱特湾海战": ["美国 日本 澳大利亚", "哈尔西、金凯德、栗田健男", ""], "阿登战役": ["美国 英国 德国", "艾森豪威尔、巴顿、莫德尔", "阿登战役（突出部战役）"], "阿登战役（突出部战役）": ["美国 英国 德国", "艾森豪威尔、巴顿、莫德尔", "阿登战役"], "布达佩斯围城战": ["苏联 罗马尼亚 德国 匈牙利", "马利诺夫斯基 托尔布欣", ""], "硫磺岛战役": ["美国 日本", "史密斯、栗林忠道", ""], "冲绳战役": ["美国 日本 英国", "巴克纳、牛岛满", ""], "湘西会战": ["中国 日本", "王耀武", ""], "柏林战役": ["苏联 波兰 德国", "朱可夫、科涅夫", ""], "美国向广岛、长崎投下原子弹": ["美国 日本", "杜鲁门 蒂贝茨", " 广岛原子弹 长崎原子弹"], "苏军进入中国东北对日作战": ["苏联 蒙古 日本", "华西列夫斯基、山田乙三", "苏联出兵中国东北"], "苏联出兵中国东北": ["苏联 蒙古 日本", "华西列夫斯基、山田乙三", "苏军进入中国东北对日作战"]};
 const overview=typeof atlasRecords!=='undefined';
 let mapped=[];
 function attachCards(rows){
@@ -954,7 +982,7 @@ function attachCards(rows){
  const record=overview?atlasRecords[index]:null;
  if(record){r.dataset.front=record.k;r.dataset.war=record.p}
  const name=r.querySelector('h3').textContent, locs=places[record?record.key:name],jump=document.createElement('button');
- r.dataset.topic+=' '+locs.map(l=>l[2]).join(' ');
+ r.dataset.topic=(r.dataset.topic||'')+' '+locs.map(l=>l[2]).join(' ');
  jump.className='locate';jump.textContent='⌖ 定位地图 · '+locs[0][2]+(locs.length>1?' 等'+locs.length+'处':'');
  (record?r:r.querySelector('.content')).append(jump);
  const item={r,name,record,locs,date:record?record.t:r.querySelector('.tags span').textContent,cn:r.classList.contains('cn')};
@@ -1109,14 +1137,14 @@ function destination(item,index){
 }
 function travelTo(item,duration){
  const start=performance.now(),x=midX,y=midY,r=ratio,z=scale;
- const end=destination(item,0),dx=wrap(end.x-x),dy=end.y-y;
+ const spot=preferredSpot(item),end=destination(item,spot),dx=wrap(end.x-x),dy=end.y-y;
  const distance=Math.max(Math.abs(dx)*r/width,Math.abs(dy)/height);
  const overviewScale=Math.max(width/(360*r),Math.min(z,end.z,.85/Math.max(distance,.00001)));
  function tick(now){
   const t=duration?clamp((now-start)/duration,0,1):1;
   if(t>=1){
    travelFrame=0;midX=end.x;midY=end.y;ratio=end.r;scale=end.z;
-   selectPoint(item);return
+   selectPoint(item,spot);return
   }
   const u=t*t*(3-2*t);
   midX=wrap(x+dx*u);midY=y+dy*u;ratio=r+(end.r-r)*u;
@@ -1124,6 +1152,10 @@ function travelTo(item,duration){
   draw();travelFrame=requestAnimationFrame(tick)
  }
  tick(start)
+}
+function preferredSpot(item){
+ if(!terms.length||!['place','all'].includes(field.value))return 0;
+ return Math.max(0,item.locs.findIndex(l=>terms.some(t=>normalize(l[2]).includes(t))))
 }
 function selectPoint(item,i=0,focus=false,list=[]){
  stopTravel();
@@ -1159,6 +1191,10 @@ function selectPoint(item,i=0,focus=false,list=[]){
  nav.append(prev,next,action('定位时间线',async()=>{pauseMap();if(expandedMap())await leaveMap();if(!overview)item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
  if(overview)panel.append(nav,el('p',item.record.v),el('p',item.record.m),el('p',item.record.e,'eval'));
  else panel.append(nav,el('p',item.r.querySelector('p').textContent),el('p','评价　'+item.r.querySelector('details p').textContent,'eval'));
+ if(!overview){
+  const [countries,persons]=parties[item.name];
+  panel.append(el('p','主要参战方 · '+countries),el('p','相关人物 · '+persons))
+ }
  if(item.record?.sources){
   const refs=el('div','','refs');
   for(const url of item.record.sources){
@@ -1193,7 +1229,7 @@ function scheduleMap(){
 $('playMap').onclick=()=>{
  if(playing)return pauseMap();
  setDetails(false);playing=true;
- if(!chosen||chosen===visible.at(-1))selectPoint(visible[0],0,true);
+ if(!chosen||chosen===visible.at(-1))selectPoint(visible[0],preferredSpot(visible[0]),true);
  else scheduleMap()
 };
 $('playSpeed').onchange=scheduleMap;
@@ -1204,9 +1240,10 @@ function syncMap(){
  visible=mapped.filter(it=>!it.r.hidden);
  points=visible.flatMap(item=>item.locs.map(([lat,lon,label],i)=>({item,i,lat,lon,label})));
  const empty=!visible.length;
- $('atlas').hidden=empty&&!expandedMap()&&!hasYears();
+ $('atlas').hidden=empty&&!expandedMap()&&!hasYears()&&!terms.length;
  $('atlas').classList.toggle('noMatches',empty);
- $('yearMessage').textContent=empty?'没有符合条件的战役，请调整年份或筛选条件。':'';
+ $('yearMessage').textContent=empty?'没有符合条件的战役，请调整关键词、年份或筛选条件。':'';
+ $('lookupCount').textContent=visible.length+' 条';
  $('mapCount').textContent=visible.length+' 条战事 · '+points.length+' 个标记';
  if(!visible.length){pins.replaceChildren();panel.replaceChildren();return}
  for(const b of all('[data-mapwar]'))b.setAttribute('aria-pressed',String(era===b.dataset.mapwar));
@@ -1224,7 +1261,7 @@ function syncMap(){
  }
  updateSteps(-1);
  fitTo(points);
- if(visible.length===1){selectPoint(visible[0],0,true);return}
+ if(visible.length===1){selectPoint(visible[0],preferredSpot(visible[0]),true);return}
  panel.replaceChildren(el('h3',front||'按时间找战役'),el('p','选择地图圆点，或从下方按日期查看。','muted'));
  const list=el('div','','directory');
  for(const item of visible){
@@ -1314,6 +1351,84 @@ function setDetails(on){
  $('mapDetails').textContent=on?'关闭详情':'详情'
 }
 $('mapDetails').onclick=()=>setDetails(!atlasBox.classList.contains('showDetails'));
+// 全屏检索是额外的交集条件。分开建立地点和参战方字段，避免把作战地点当成参战国。
+const lookup=$('lookupText'),field=$('lookupType');
+let terms=[],lookupTimer,composing=false;
+const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[·•.。、“”‘’《》－—–-]/g,'');
+const searchIndex=new WeakMap();
+const partyTags={
+ '海湾战争':'美国 英国 法国 沙特阿拉伯 埃及 科威特',
+ '仁川登陆':'美国 韩国',
+ '科索沃战争':'美国 英国 法国 德国 意大利',
+ '阿富汗战争':'英国 阿富汗',
+ '利比亚战争（北约统一指挥阶段）':'美国 英国 法国 意大利 加拿大',
+ '摩苏尔收复战':'美国',
+ '巴古兹战役（最后攻势）':'美国',
+ '第一次中东战争':'埃及 约旦 叙利亚 黎巴嫩 伊拉克',
+ '苏俄内战':'苏俄 俄国',
+ '萨姆特堡战役':'美国','葛底斯堡战役':'美国',
+ '滑铁卢战役':'英国 普鲁士',
+ '莱比锡战役':'俄国 普鲁士 奥地利 瑞典',
+ '列克星敦和康科德战斗':'美国',
+ '关原之战':'日本','戊辰战争':'日本'
+};
+const shorthand=[
+ [/英法|英军|英普|美英|英格兰/,'英国'],[/英法|美法|法国|法西联合|法兰西/,'法国'],
+ [/美英|美法|美军|大陆军|北美民兵|南方同盟|联合国军/,'美国'],
+ [/德意(?!志)/,'德国 意大利'],[/俄奥|俄国|英法俄/,'俄国 俄罗斯'],
+ [/英法以/,'以色列'],[/法西联合/,'西班牙'],[/普奥|俄奥/,'奥地利'],[/南越|北越/,'越南']
+];
+function fieldsFor(row){
+ if(searchIndex.has(row))return searchIndex.get(row);
+ const name=overview?row.n:row.querySelector('h3').textContent;
+ const [countries='',leaders='',alias='',sites='']=parties[name]||[];
+ const key=overview?[row.s,row.t,name].join('|'):name;
+ const locs=places[key]||[],side=overview?row.v:'';
+ const extra=shorthand.filter(([re])=>re.test(side)).map(a=>a[1]).join(' ');
+ const geo=overview?row.r:row.dataset.front;
+ const titlePlace=name.match(/^(.{1,10}?)(?:之战|战役|会战|海战|保卫战|登陆|围城战|大捷|之围|围攻)$/)?.[1]||'';
+ const text={
+  name:normalize(name+' '+alias),
+  place:normalize([geo,sites,...locs.map(l=>l[2]),titlePlace].join(' ')),
+  party:normalize([countries,side,extra,partyTags[name],overview&&row.s==='cn'?'中国':''].join(' ')),
+  person:normalize(leaders+' '+(overview?row.m:''))
+ };
+ text.all=Object.values(text).join(' ');
+ searchIndex.set(row,text);return text
+}
+function matchesRow(row){
+ if(!terms.length)return true;
+ if(!overview&&row.dataset.front==='—')return false;
+ const hay=fieldsFor(row)[field.value];
+ return terms.every(t=>hay.includes(t))
+}
+if(overview)scopeAdapter.setLookup(matchesRow);
+function readLookup(){
+ clearTimeout(lookupTimer);lookupTimer=null;
+ terms=normalize(lookup.value).trim().split(/\s+/).filter(Boolean);
+ $('queryBadge').hidden=!terms.length;
+ $('queryBadge').textContent=lookup.value.trim()+' ×';
+ $('queryBadge').title='清空地图搜索';
+}
+function runLookup(){
+ readLookup();setDetails(false);pauseMap();
+ if(overview)scopeAdapter.render();else filter();
+ if(expandedMap()){refreshPicks();startResults()}
+}
+function queueLookup(){
+ clearTimeout(lookupTimer);pauseMap();
+ if(!composing)lookupTimer=setTimeout(runLookup,350)
+}
+lookup.oncompositionstart=()=>{composing=true;clearTimeout(lookupTimer);pauseMap()};
+lookup.oncompositionend=()=>{composing=false;queueLookup()};
+lookup.oninput=queueLookup;
+field.onchange=()=>{if(lookup.value||terms.length)runLookup()};
+$('battleLookup').onsubmit=e=>{
+ e.preventDefault();if(composing)return;
+ lookup.blur();runLookup()
+};
+$('clearLookup').onclick=$('queryBadge').onclick=()=>{lookup.value='';runLookup()};
+$('reset').addEventListener('click',()=>{lookup.value='';field.value='all';readLookup()},true);
 const rangePick=$('screenRange'),groupPick=$('screenGroup');
 let firstYear=null,lastYear=null;
 const hasYears=()=>firstYear!==null||lastYear!==null;
@@ -1464,7 +1579,7 @@ syncHandles(null,null);
 $('reset').addEventListener('click',()=>writeYears(null,null),true);
 if(overview)scopeAdapter.setYearTest(inYears);
 function startResults(){
- if(visible.length>1){playing=true;selectPoint(visible[0],0,true)}
+ if(visible.length>1){playing=true;selectPoint(visible[0],preferredSpot(visible[0]),true)}
 }
 function fillPicker(node,options,value){
  node.replaceChildren(...options.map(([id,text,n])=>{
@@ -1476,7 +1591,7 @@ function fillPicker(node,options,value){
 function refreshPicks(){
  if(overview){
   const {side,types,pool:allRecords}=scopeAdapter.read();
-  const pool=allRecords.filter(d=>inYears(d.y0));
+  const pool=allRecords.filter(d=>inYears(d.y0)&&matchesRow(d));
   rangePick.setAttribute('aria-label','中外范围');
   groupPick.setAttribute('aria-label','战役类型');
   fillPicker(rangePick,[['all','中外全部'],['cn','中国'],['w','世界']].map(([k,t])=>
@@ -1495,7 +1610,7 @@ function refreshPicks(){
  const list=[['','全部战区']];
  for(const b of zones){
   const w=b.parentElement.dataset.group,k=b.dataset.zone;
-  if(!war||war===w)list.push([k,(war?'':w+' · ')+k,rows.filter(r=>r.dataset.front===k&&inYears(+r.dataset.year)).length])
+  if(!war||war===w)list.push([k,(war?'':w+' · ')+k,rows.filter(r=>r.dataset.front===k&&inYears(+r.dataset.year)&&matchesRow(r)).length])
  }
  fillPicker(groupPick,list,front)
 }
@@ -1520,7 +1635,7 @@ rangePick.onchange=()=>changeScreen('range');
 groupPick.onchange=()=>changeScreen('group');
 $('screenReset').onclick=()=>changeScreen('reset');
 function setExpanded(on){
- if(on){refreshPicks();writeYears(firstYear,lastYear)}
+ if(on){refreshPicks();writeYears(firstYear,lastYear)}else if(lookupTimer){clearTimeout(lookupTimer);lookup.value=terms.join(' ')}
  atlasBox.classList.toggle('expandedMap',on);
  document.documentElement.classList.toggle('mapLocked',on);
  fullButton.textContent=on?'退出全屏':'⛶ 全屏';
