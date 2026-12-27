@@ -55,6 +55,15 @@ article.selected .content{outline:2px solid var(--gold);outline-offset:2px}
 #cursor{padding:0;min-height:28px;flex:1;accent-color:var(--w);cursor:pointer}#now{width:31%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:var(--w);font-weight:600}
 @media(max-width:850px){#scrub{flex-wrap:wrap;gap:4px 10px}#now{width:100%;text-align:center}#atlas .mapGrid{display:flex;flex-direction:column}#mapBody{display:flex;flex-direction:column}#scrub{order:-1}}
 
+#atlas .pin.active{background:#7026bc;color:white;outline:3px solid #f5b324;outline-offset:1px;box-shadow:0 0 0 8px #7026bc33;z-index:3}
+#atlas .pin.active:not(.group){width:24px;height:24px}
+#atlas .key .current{color:#7026bc}
+#info .where{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+#info .recenter{color:#6423a5;background:#f6efff;border:1px solid #cbb0ed;border-radius:6px}
+article.mapped .content{cursor:pointer}
+article.mapped details{cursor:auto}
+article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501489}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -73,7 +82,7 @@ article.selected .content{outline:2px solid var(--gold);outline-offset:2px}
 <div id="chart">
 <div id="plane"><canvas id="earth"></canvas><div id="pins"></div></div>
 <div class="zoom"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button><button id="fit">全览</button></div>
-<div class="key"><b class="red">● 中国</b>　<b class="blue">● 世界</b>　数字为聚合条数</div>
+<div class="key"><b class="red">● 中国</b>　<b class="blue">● 世界</b>　<b class="current">● 选中</b>　数字为聚合条数</div>
 </div>
 <aside id="info" aria-live="polite"></aside>
 </div>
@@ -819,10 +828,14 @@ const places={"采尔山战役主战开始": [[44.6, 19.49, "塞尔维亚·采�
 const mapped=rows.filter(r=>r.dataset.front!=='—').map(r=>{
  const name=r.querySelector('h3').textContent, locs=places[name],jump=document.createElement('button');
  r.dataset.topic+=' '+locs.map(l=>l[2]).join(' ');
- jump.className='locate';jump.textContent='⌖ 看地图 · '+locs[0][2]+(locs.length>1?' 等'+locs.length+'处':'');
+ jump.className='locate';jump.textContent='⌖ 定位地图 · '+locs[0][2]+(locs.length>1?' 等'+locs.length+'处':'');
  r.querySelector('.content').append(jump);
  const item={r,name,locs,date:r.querySelector('.tags span').textContent,cn:r.classList.contains('cn')};
- jump.onclick=()=>{openMap(true);selectPoint(item,0,true);$('atlas').scrollIntoView({block:'start'})};
+ r.classList.add('mapped');
+ r.addEventListener('click',e=>{
+  if(!e.target.closest('button,a,details,input,select')&&!window.getSelection()?.toString())jump.click()
+ });
+ jump.onclick=()=>{const index=chosen===item?where:0;if($('mapBody').hidden)openMap(true);selectPoint(item,index,true);$('atlas').scrollIntoView({block:'start'})};
  return item
 });
 const canvas=$('earth'),ctx=canvas.getContext('2d'),plane=$('plane'),pins=$('pins'),panel=$('info');
@@ -916,7 +929,7 @@ function draw(){
   b.className='pin'+(unique.every(it=>it.cn)?' china':unique.some(it=>it.cn)?' mixed':'')+(group?' group':'')+(active?' active':'');
   b.style.left=c.x+'px';b.style.top=c.y+'px';b.textContent=group?unique.length:'';
   b.title=list.map(p=>p.item.name+' · '+p.label).join('\n');
-  b.setAttribute('aria-label',b.title);b.onclick=()=>{const p=list.find(p=>p.item===chosen&&p.i===where)||list[0];selectPoint(p.item,p.i,false,list)};
+  b.setAttribute('aria-label',b.title);b.onclick=()=>{const p=list.find(p=>p.item===chosen&&p.i===where)||list[0];selectPoint(p.item,p.i,true,list)};
   pins.append(b);
   const place=list[0].label.split('·').pop().replace(/（.*$/,'');
   const name=active?place:group?sharedName(list):place;
@@ -957,7 +970,7 @@ function selectPoint(item,i=0,focus=false,list=[]){
  if(list.length>1){
   const pick=el('select','');pick.setAttribute('aria-label','选择聚合点内的战役与地点');
   list.forEach((p,j)=>pick.add(new Option(p.item.date.split('—')[0]+' '+p.item.name+' · '+p.label,j,false,p.item===item&&p.i===i)));
-  pick.onchange=()=>{const p=list[+pick.value];selectPoint(p.item,p.i,false,list)};
+  pick.onchange=()=>{const p=list[+pick.value];selectPoint(p.item,p.i,true,list)};
   panel.append(el('small','附近 '+list.length+' 个标记，点此切换'),pick);
   if(new Set(list.map(p=>p.lon+','+p.lat)).size>1)panel.append(action('放大这片区域',()=>fitTo(list,true)))
  }
@@ -965,6 +978,11 @@ function selectPoint(item,i=0,focus=false,list=[]){
  $('cursor').value=pos;$('now').textContent=item.date.split('—')[0]+'　'+item.name;
  $('cursor').setAttribute('aria-valuetext',$('now').textContent);
  panel.append(el('small',item.r.dataset.war+' · '+item.r.dataset.front+'　'+(pos+1)+' / '+visible.length),el('h3',item.name,item.cn?'red':'blue'),el('p',item.date),el('div','⌖ '+place,'where'));
+ const center=action('⌖ 定位地图',()=>{
+  selectPoint(item,i,true,list);
+  $('chart').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ },'recenter');
+ panel.querySelector('.where').append(center);
  if(item.locs.length>1){
   const links=el('div','','mapPlaces');
   item.locs.forEach((l,j)=>{const b=action(l[2].split('·').pop(),()=>selectPoint(item,j,true));b.setAttribute('aria-pressed',String(i===j));links.append(b)});panel.append(links)
@@ -989,7 +1007,7 @@ function syncMap(){
  $('from').textContent=visible[0].date.slice(0,4);$('to').textContent=visible.at(-1).date.slice(0,4);
  $('now').textContent='按时间浏览 · 拖动滑杆';$('cursor').removeAttribute('aria-valuetext');
  fitTo(points);
- if(visible.length===1){selectPoint(visible[0]);return}
+ if(visible.length===1){selectPoint(visible[0],0,true);return}
  panel.replaceChildren(el('h3',front||'按时间找战役'),el('p','选择地图圆点，或从下方按日期查看。','muted'));
  const list=el('div','','directory');
  for(const item of visible){
