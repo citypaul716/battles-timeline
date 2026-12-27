@@ -51,10 +51,24 @@ article.selected .content{outline:2px solid var(--gold);outline-offset:2px}
 #info .mapPlaces{margin:7px 0}#info .mapPlaces button{font-size:12px}
 #atlas .pin:focus-visible{outline:3px solid #dc8712;z-index:5}
 #atlas .pin{touch-action:manipulation}
-#scrub{display:flex;align-items:center;gap:12px;border-top:1px solid var(--rule);padding:5px 14px;font-size:13px;font-variant-numeric:tabular-nums}
-#cursor{padding:0;min-height:28px;flex:1;accent-color:var(--w);cursor:pointer}#now{width:31%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:var(--w);font-weight:600}
-@media(max-width:850px){#scrub{flex-wrap:wrap;gap:4px 10px}#now{width:100%;text-align:center}#atlas .mapGrid{display:flex;flex-direction:column}#mapBody{display:flex;flex-direction:column}#scrub{order:-1}}
-
+#scrub{border-top:1px solid var(--rule);padding:10px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.timeHead,.track,#yearSteps{display:flex;align-items:center;gap:10px}
+#now{flex:1;color:var(--ink);font-weight:bold;font-size:15px;line-height:1.45}
+#positionCount{white-space:nowrap;color:var(--w)}
+#atlas .timeHead button{font:23px/1 Arial;width:38px;height:36px;padding:0}
+.timeHead button:disabled{opacity:.35}
+#cursor{flex:1;min-width:0;min-height:32px;padding:0;accent-color:#7026bc;cursor:pointer}
+#yearSteps{overflow-x:auto;gap:6px;scrollbar-width:thin;padding:2px 0 4px}
+#yearSteps:empty{display:none}
+#atlas #yearSteps button{flex:1 0 auto;border-radius:6px;padding:3px 10px;font-variant-numeric:tabular-nums}
+#atlas #yearSteps [aria-pressed=true]{background:#6423a5;color:white;border-color:#6423a5}
+#atlas .pin{touch-action:none}
+@media(max-width:850px){
+ #mapBody{display:flex;flex-direction:column}#atlas .mapGrid{display:contents}
+ #info{order:2}.mapFoot{order:3}#scrub{padding:8px 10px}
+ .timeHead{gap:6px}#now{font-size:13px;min-height:38px;display:grid;align-content:center}
+ #atlas #yearSteps button{min-height:36px}
+}
 #atlas .pin.active{background:#7026bc;color:white;outline:3px solid #f5b324;outline-offset:1px;box-shadow:0 0 0 8px #7026bc33;z-index:3}
 #atlas .pin.active:not(.group){width:24px;height:24px}
 #atlas .key .current{color:#7026bc}
@@ -86,8 +100,9 @@ article.mapped .locate:hover,#info .recenter:hover{background:#eadcff;color:#501
 </div>
 <aside id="info" aria-live="polite"></aside>
 </div>
-<div id="scrub"><span id="from"></span><input type="range" id="cursor" min="0" step="1" aria-label="按当前筛选的战役时间顺序浏览"><span id="to"></span><output id="now" for="cursor">按时间浏览</output></div>
-<div class="mapFoot">拖动平移，点击圆点看详情，点数字选战役。地名为今名或历史通称，标记为代表地点或海域，不表示完整战线。底图来自 <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>，未绘国界。</div>
+<div id="scrub"><div class="timeHead"><button id="backEvent" aria-label="上一场战役">‹</button><output id="now" for="cursor"></output><span id="positionCount"></span><button id="nextEvent" aria-label="下一场战役">›</button></div>
+<div class="track"><span id="from"></span><input type="range" id="cursor" min="0" step="1" aria-label="按当前筛选的战役时间顺序浏览"><span id="to"></span></div><div id="yearSteps" aria-label="跳到该年首场战役"></div></div>
+<div class="mapFoot">滚轮或双指缩放，拖动平移，点击圆点看详情，点数字选战役。地名为今名或历史通称，标记为代表地点或海域，不表示完整战线。底图来自 <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>，未绘国界。</div>
 </div></section>
 <div id="events"><article class="cn" data-front="—" data-war="" data-topic="清末与民初 " data-era="0" data-year="1900" data-kind="军事" data-side="中国" data-key="0">
 <time>1900<i></i></time><div class="content"><h3>八国联军侵华</h3><div class="tags"><span>1900.06.10</span><span>中国 · 军事</span></div>
@@ -974,8 +989,8 @@ function selectPoint(item,i=0,focus=false,list=[]){
   panel.append(el('small','附近 '+list.length+' 个标记，点此切换'),pick);
   if(new Set(list.map(p=>p.lon+','+p.lat)).size>1)panel.append(action('放大这片区域',()=>fitTo(list,true)))
  }
- const pos=visible.indexOf(item);
- $('cursor').value=pos;$('now').textContent=item.date.split('—')[0]+'　'+item.name;
+ const pos=visible.indexOf(item);updateSteps(pos);
+ $('cursor').value=pos;$('now').textContent=item.date+'　'+item.name;
  $('cursor').setAttribute('aria-valuetext',$('now').textContent);
  panel.append(el('small',item.r.dataset.war+' · '+item.r.dataset.front+'　'+(pos+1)+' / '+visible.length),el('h3',item.name,item.cn?'red':'blue'),el('p',item.date),el('div','⌖ '+place,'where'));
  const center=action('⌖ 定位地图',()=>{
@@ -1005,7 +1020,15 @@ function syncMap(){
  $('scrub').hidden=visible.length===1;
  $('cursor').max=visible.length-1;$('cursor').value=0;
  $('from').textContent=visible[0].date.slice(0,4);$('to').textContent=visible.at(-1).date.slice(0,4);
- $('now').textContent='按时间浏览 · 拖动滑杆';$('cursor').removeAttribute('aria-valuetext');
+ $('now').textContent='选年份或拖动滑杆浏览战役';$('cursor').removeAttribute('aria-valuetext');
+ const years=new Map();
+ visible.forEach((it,i)=>{const y=it.date.slice(0,4);if(!years.has(y))years.set(y,i)});
+ $('yearSteps').replaceChildren();
+ if(years.size>1)for(const [y,i] of years){
+  const b=action(y,()=>selectPoint(visible[i],0,true));
+  b.title='跳至'+y+'年 · '+visible[i].name;$('yearSteps').append(b)
+ }
+ updateSteps(-1);
  fitTo(points);
  if(visible.length===1){selectPoint(visible[0],0,true);return}
  panel.replaceChildren(el('h3',front||'按时间找战役'),el('p','选择地图圆点，或从下方按日期查看。','muted'));
@@ -1030,19 +1053,55 @@ function zoom(f,x=width/2,y=height/2){
 $('plus').onclick=()=>zoom(1.65);$('minus').onclick=()=>zoom(1/1.65);$('fit').onclick=()=>fitTo(points);
 $('cursor').oninput=()=>selectPoint(visible[+$('cursor').value],0,true);
 $('cursor').onclick=$('cursor').oninput;
-let drag,frame;
+function updateSteps(i){
+ $('positionCount').textContent=i<0?visible.length+' 场':(i+1)+' / '+visible.length;
+ $('backEvent').disabled=i<=0;$('nextEvent').disabled=i===visible.length-1;
+ const strip=$('yearSteps');
+ for(const b of strip.children){
+  const active=b.textContent===visible[i]?.date.slice(0,4);
+  b.setAttribute('aria-pressed',String(active));
+  if(active){
+   const r=b.getBoundingClientRect(),box=strip.getBoundingClientRect();
+   if(r.left<box.left||r.right>box.right)strip.scrollLeft+=r.left-box.left+(r.width-box.width)/2
+  }
+ }
+}
+$('backEvent').onclick=()=>selectPoint(visible[visible.indexOf(chosen)-1],0,true);
+$('nextEvent').onclick=()=>selectPoint(visible[visible.indexOf(chosen)+1],0,true);
+const contacts=new Map();
+let frame;
+function gesture(){
+ const [a,b]=contacts.values();
+ return b?[(a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))]:[a.x,a.y,1]
+}
 plane.onpointerdown=e=>{
- if(e.target.closest('button')||drag)return;
- plane.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,midX,midY,e.pointerId]
+ if(e.button!==0||contacts.size>=2)return;
+ contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(contacts.size===2||!e.target.closest('button'))
+  for(const id of contacts.keys())plane.setPointerCapture(id)
 };
 plane.onpointermove=e=>{
- if(!drag||e.pointerId!==drag[4])return;
- midX=wrap(drag[2]-(e.clientX-drag[0])/(scale*ratio));midY=clamp(drag[3]+(e.clientY-drag[1])/scale,-75,78);
+ const p=contacts.get(e.pointerId);if(!p)return;
+ if(!plane.hasPointerCapture(e.pointerId)){
+  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)return;
+  plane.setPointerCapture(e.pointerId)
+ }
+ const [x,y,d]=gesture(),old=scale,r=plane.getBoundingClientRect();
+ p.x=e.clientX;p.y=e.clientY;
+ const [nx,ny,nd]=gesture(),cx=r.left+width/2,cy=r.top+height/2;
+ if(contacts.size===2)scale=clamp(old*nd/d,width/(360*ratio),480);
+ midX=wrap(midX+((x-cx)/old-(nx-cx)/scale)/ratio);
+ midY=clamp(midY-(y-cy)/old+(ny-cy)/scale,-75,78);
  cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)
 };
-plane.onlostpointercapture=()=>drag=null;
+plane.onpointerup=plane.onpointercancel=plane.onlostpointercapture=e=>{
+ if(e.type!=='lostpointercapture'||e.target===plane)contacts.delete(e.pointerId)
+};
 plane.addEventListener('wheel',e=>{
- if(!e.ctrlKey)return;e.preventDefault();const r=plane.getBoundingClientRect();zoom(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top)
+ if(!e.deltaY)return;
+ e.preventDefault();
+ const r=plane.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+ zoom(Math.exp(clamp(-dy*(e.ctrlKey ? .009 : .0025),-.5,.5)),e.clientX-r.left,e.clientY-r.top)
 },{passive:false});
 new ResizeObserver(()=>{if(plane.clientWidth&&points.length&&plane.clientWidth!==width)fitTo(points)}).observe(plane);
 filter()
