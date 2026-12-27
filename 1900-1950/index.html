@@ -154,6 +154,16 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 #lowYear:focus-visible~#lowKnob,#highYear:focus-visible~#highKnob,#yearRail .holding{outline:3px solid #eda929;outline-offset:2px;z-index:1}
 @media(max-height:500px){#yearRail{height:32px}#yearMarks{display:none}#atlas.expandedMap #yearSlider{padding-bottom:0}}
 
+#quickDates{display:none}
+#atlas.expandedMap #quickDates{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--band);padding:4px 10px;flex:none;min-width:0}
+#periodFamily{border:1px solid var(--rule);border-radius:6px;color:var(--ink);background:var(--bg);font-size:14px;padding:4px;min-height:32px}
+#periodButtons{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;min-width:0}
+#atlas #periodButtons button{flex:none;white-space:nowrap;border-radius:16px;padding:4px 12px;min-height:32px}
+#atlas #periodButtons button[aria-pressed=true]{background:#6125a0;border-color:#6125a0;color:white}
+#info .refs{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+#info .refs a{color:var(--w);text-decoration:underline}
+@media(max-height:500px){#atlas.expandedMap #quickDates{padding:1px 6px}#atlas #periodButtons button{min-height:28px;padding:2px 9px}}
+
 </style></head><body>
 <header><div class="wrap"><nav><span>学习馆　/　高中历史</span><a href="https://study.citypaul.top/battles-timeline/">← 中外战役总表</a></nav>
 <div class="hero"><div><h1>1900—1950 中外历史年表</h1><p>对照<b class="red">中国</b>与<b class="blue">世界</b>，按战区梳理两次世界大战。</p></div>
@@ -170,6 +180,7 @@ html.mapLocked,html.mapLocked body{overflow:hidden}
 <div id="screenFilters" role="group" aria-label="全屏播放筛选">
 <select id="screenRange" aria-label="战争范围"></select><select id="screenGroup" aria-label="战区"></select><button id="screenReset" type="button">重置</button>
 </div>
+<div id="quickDates"><select id="periodFamily" aria-label="快捷时段分组"></select><div id="periodButtons" role="group" aria-label="常用时间段"></div></div>
 <form id="mapYears" autocomplete="off">
 <span id="yearHint">按战役起始年</span>
 <input id="mapStart" aria-label="起始年份" placeholder="起始年" maxlength="9" aria-describedby="yearHint">
@@ -1148,6 +1159,13 @@ function selectPoint(item,i=0,focus=false,list=[]){
  nav.append(prev,next,action('定位时间线',async()=>{pauseMap();if(expandedMap())await leaveMap();if(!overview)item.r.querySelector('details').open=true;item.r.scrollIntoView({block:'center'});item.r.querySelector('.locate').focus({preventScroll:true})},'jump'));
  if(overview)panel.append(nav,el('p',item.record.v),el('p',item.record.m),el('p',item.record.e,'eval'));
  else panel.append(nav,el('p',item.r.querySelector('p').textContent),el('p','评价　'+item.r.querySelector('details p').textContent,'eval'));
+ if(item.record?.sources){
+  const refs=el('div','','refs');
+  for(const url of item.record.sources){
+   const a=el('a','参考资料 · '+new URL(url).hostname);a.href=url;a.target='_blank';a.rel='noopener noreferrer';refs.append(a)
+  }
+  panel.append(refs)
+ }
  panel.scrollTop=0;scheduleMap()
 }
 let playTimer=null,playing=false;
@@ -1304,6 +1322,40 @@ const yearName=y=>y===null?'不限':y<0?'前'+(-y):String(y);
 const startBox=$('mapStart'),endBox=$('mapEnd');
 if(overview)$('yearHint').textContent='按起始年 · 公元前用前或负号，如前221';
 else for(const input of [startBox,endBox])input.inputMode='numeric';
+const families=overview?{
+ '近现代':[['2003—2026',2003,2026],['冷战后',1991,2026],['冷战',1945,1991],['二战',1939,1945],['抗日战争',1931,1945],['一战',1914,1918],['民国',1912,1949],['中国近代',1840,1949]],
+ '朝代':[['先秦',-2600,-222],['秦',-221,-207],['汉',-202,220],['三国',220,280],['两晋南北朝',266,589],['隋',581,618],['唐',618,907],['五代十国',907,979],['宋',960,1279],['辽',916,1125],['金',1115,1234],['元',1271,1368],['明',1368,1644],['清',1644,1912]],
+ '历史时期':[['古代',-2600,476],['中古',476,1500],['近代早期',1500,1789],['革命与帝国',1789,1914],['两战之间',1919,1938],['二战后',1945,2026],['21世纪',2001,2026]]
+}:{
+ '常用时段':[['一战',1914,1918,1],['二战',1939,1945,4],['抗日战争',1931,1945,3],['全面抗战',1937,1945,3],['两战之间',1919,1938,null],['二战后期',1943,1945,4],['全部',1900,1950,null]]
+};
+const family=$('periodFamily'),presetBox=$('periodButtons');
+family.replaceChildren(...Object.keys(families).map(k=>new Option(k,k)));
+family.hidden=!overview;
+function markPreset(lo,hi){
+ for(const b of presetBox.children)b.setAttribute('aria-pressed',String(+b.dataset.lo===lo&&+b.dataset.hi===hi))
+}
+function drawPresets(){
+ presetBox.replaceChildren();
+ for(const [name,lo,hi,period] of families[family.value]){
+  const b=action(name,()=>{
+   if(overview)applyYears(lo,hi);
+   else{
+    pauseMap();setDetails(false);writeYears(lo,hi);
+    const war=period===1?'一战':period===4?'二战':'';
+    const keep=war&&zones.some(z=>z.dataset.zone===front&&z.parentElement.dataset.group===war);
+    choose(period===null?null:periods[period],keep?front:'');
+    refreshPicks();startResults()
+   }
+  });
+  b.type='button';b.dataset.lo=lo;b.dataset.hi=hi;
+  b.title=name+' · '+yearName(lo)+' 至 '+yearName(hi);b.setAttribute('aria-label',b.title);
+  presetBox.append(b)
+ }
+ presetBox.scrollLeft=0;markPreset(firstYear,lastYear)
+}
+family.onchange=drawPresets;
+drawPresets();
 function writeYears(lo,hi){
  firstYear=lo;lastYear=hi;
  startBox.value=lo===null?'':yearName(lo);endBox.value=hi===null?'':yearName(hi);
@@ -1336,7 +1388,7 @@ $('yearBadge').onclick=$('clearYears').onclick=()=>applyYears(null,null);
 // 总表分段展示，公元前1年与公元1年相邻。键盘每步始终是一年。
 const rail=$('yearRail'),handles=[$('lowYear'),$('highYear')],knobs=[$('lowKnob'),$('highKnob')];
 const ordinal=y=>y<0?y:y-1,calendar=n=>n<0?n:n+1;
-const ticks=overview?[[-2600,0],[1,22],[1500,42],[1900,63],[1950,82],[2003,100]]:
+const ticks=overview?[[-2600,0],[1,22],[1500,42],[1900,63],[1950,80],[2026,100]]:
  [[1900,0],[1910,20],[1920,40],[1930,60],[1940,80],[1950,100]];
 const minYear=ticks[0][0],maxYear=ticks.at(-1)[0];
 $('yearMarks').replaceChildren();
@@ -1351,6 +1403,7 @@ function convertYear(value,inverse=false){
  return b+(v-a)*(d-b)/(c-a)
 }
 function syncHandles(lo,hi){
+ markPreset(lo,hi);
  const indexes=[ordinal(lo??minYear),ordinal(hi??maxYear)];
  handles.forEach((h,i)=>{
   h.min=ordinal(minYear);h.max=ordinal(maxYear);h.value=indexes[i];
@@ -1437,7 +1490,7 @@ function refreshPicks(){
  }
  const war=front?zones.find(b=>b.dataset.zone===front)?.parentElement.dataset.group:era==='1'?'一战':era==='4'&&includeEarly?'二战':'';
  const options=[['','两次大战'],['一战','一战'],['二战','二战含早期抗战']];
- if(!front&&era&&era!=='1'&&!includeEarly)options.push(['custom','当前时段']);
+ if(!front&&era&&era!=='1'&&!includeEarly)options.push(['custom',era==='4'?'二战（1939起）':era==='3'?'中国抗战':'当前时段']);
  fillPicker(rangePick,options,war||((!front&&era)?'custom':''));
  const list=[['','全部战区']];
  for(const b of zones){
